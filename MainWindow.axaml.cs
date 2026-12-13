@@ -127,6 +127,9 @@ namespace AssEmbly.DebuggerGUI
             consoleInput = new VirtualConsoleInputStream(consoleInputBox, Dispatcher);
 
             memoryDataRow = memoryDataGrid.RowDefinitions[1];
+
+            // Prevent key down events being captured by built-in Avalonia actions.
+            AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
         }
 
         ~MainWindow()
@@ -1209,7 +1212,7 @@ namespace AssEmbly.DebuggerGUI
 
             memoryGraph.Children.Clear();
 
-            double memoryGraphWidth = heapStatsPanel.Bounds.Width - 25;
+            double memoryGraphWidth = heapStatsPanel.Bounds.Width - 40;
             if (memoryGraphWidth <= 0)
             {
                 return;
@@ -1455,7 +1458,7 @@ namespace AssEmbly.DebuggerGUI
                     bool drawStartLine;
                     if (currentlyRenderedStackItems.TryGetValue(stackFrameTop, out int startIndex))
                     {
-                        startY = startIndex * lineHeight + jumpArrowOffset;
+                        startY = startIndex * lineHeight + jumpArrowOffset + 0.5;
                         drawStartLine = true;
                     }
                     else
@@ -1468,7 +1471,7 @@ namespace AssEmbly.DebuggerGUI
                     bool drawEndLine;
                     if (currentlyRenderedStackItems.TryGetValue(stackFrameBottom, out int endIndex))
                     {
-                        endY = endIndex * lineHeight + jumpArrowOffset;
+                        endY = endIndex * lineHeight + jumpArrowOffset + 0.5;
                         drawEndLine = true;
                     }
                     else
@@ -1477,7 +1480,7 @@ namespace AssEmbly.DebuggerGUI
                         drawEndLine = false;
                     }
 
-                    double innerX = stackBracketCanvas.Bounds.Width - 2;
+                    double innerX = stackBracketCanvas.Bounds.Width - 2 + 0.5;
                     double outerX = innerX - jumpArrowMinSize;
 
                     if (drawStartLine)
@@ -1541,8 +1544,8 @@ namespace AssEmbly.DebuggerGUI
                 BreakpointButton breakpointButton = new()
                 {
                     Height = lineHeight,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
                     ContextMenu = contextMenu
                 };
                 breakpointButton.IsCheckedChanged += BreakpointButton_IsCheckedChanged;
@@ -1787,16 +1790,16 @@ namespace AssEmbly.DebuggerGUI
             if (currentlyRenderedInstructions.TryGetValue(targetAddress, out int targetIndex))
             {
                 drawEndLine = true;
-                targetY = targetIndex * lineHeight + jumpArrowOffset;
+                targetY = targetIndex * lineHeight + jumpArrowOffset + 0.5;
             }
             else
             {
                 drawEndLine = false;
-                targetY = upwards ? 0 : programJumpArrowCanvas.Bounds.Height;
+                targetY = upwards ? 0 : programJumpArrowCanvas.Bounds.Height - jumpArrowHeadSize + 0.5;
             }
 
-            double startY = startIndex * lineHeight + jumpArrowOffset;
-            double innerX = programJumpArrowCanvas.Bounds.Width - 2;
+            double startY = startIndex * lineHeight + jumpArrowOffset + 0.5;
+            double innerX = programJumpArrowCanvas.Bounds.Width - 2 + 0.5;
             double outerX = innerX - jumpArrowMinSize - (indentationIndex * jumpArrowSpacing);
 
             double arrowThickness = style is JumpArrowStyle.UnconditionalWillJump or JumpArrowStyle.ConditionalSatisfiedWillJump ? 3 : 1;
@@ -1860,17 +1863,17 @@ namespace AssEmbly.DebuggerGUI
                 // Arrow line head
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    StartPoint = new Point(outerX + 1, targetY),
+                    StartPoint = new Point(outerX, targetY),
                     EndPoint = new Point(
-                        outerX - jumpArrowHeadSize + 1, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
+                        outerX - jumpArrowHeadSize, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
                     StrokeThickness = arrowThickness,
                     Stroke = arrowColor
                 });
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    StartPoint = new Point(outerX + 1, targetY),
+                    StartPoint = new Point(outerX, targetY),
                     EndPoint = new Point(
-                        outerX + jumpArrowHeadSize + 1, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
+                        outerX + jumpArrowHeadSize, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
                     StrokeThickness = arrowThickness,
                     Stroke = arrowColor
                 });
@@ -1886,10 +1889,10 @@ namespace AssEmbly.DebuggerGUI
 
             int indentationIndex = currentlyRenderedPointerArrows.GetValueOrDefault(targetAddress);
 
-            double innerX = programJumpArrowCanvas.Bounds.Width - 2;
+            double innerX = programJumpArrowCanvas.Bounds.Width - 2 + 0.5;
             double outerX = innerX - jumpArrowMinSize -
                 ((startIndentationIndex + indentationIndex) * jumpArrowSpacing * 2);
-            double targetY = targetIndex * lineHeight + jumpArrowOffset;
+            double targetY = targetIndex * lineHeight + jumpArrowOffset + 0.5;
 
             // We only need to draw the arrow for 1 register per address
             if (currentlyRenderedPointerArrows.TryAdd(targetAddress, 0))
@@ -1904,15 +1907,15 @@ namespace AssEmbly.DebuggerGUI
                 // Arrow line head
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    StartPoint = new Point(innerX, targetY + 1),
-                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY - jumpArrowHeadSize + 1),
+                    StartPoint = new Point(innerX, targetY),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY - jumpArrowHeadSize),
                     StrokeThickness = 1,
                     Stroke = Brushes.LimeGreen
                 });
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    StartPoint = new Point(innerX, targetY + 1),
-                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY + jumpArrowHeadSize + 1),
+                    StartPoint = new Point(innerX, targetY),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY + jumpArrowHeadSize),
                     StrokeThickness = 1,
                     Stroke = Brushes.LimeGreen
                 });
@@ -3242,7 +3245,7 @@ namespace AssEmbly.DebuggerGUI
             await DeleteProgramSaveState();
         }
 
-        private async void Window_KeyDown(object sender, KeyEventArgs e)
+        private async void Window_KeyDown(object? sender, KeyEventArgs e)
         {
             if (consoleInputBox.IsFocused)
             {

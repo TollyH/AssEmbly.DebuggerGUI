@@ -34,7 +34,7 @@
             <Setter Property="Source" Value="avares://AssEmbly.DebuggerGUI/Icons/control-record-black.png"/>
         </Style>
         <Style Selector="local|BreakpointButton:pointerover /template/ Image#breakpointImage">
-            <Setter Property="IsVisible" Value="False"/>
+            <Setter Property="IsVisible" Value="True"/>
             <Setter Property="Opacity" Value="0.8"/>
         </Style>
         <Style Selector="local|BreakpointButton:pressed /template/ Image#breakpointImage">

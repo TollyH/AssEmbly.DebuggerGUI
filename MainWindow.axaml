@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:menu="using:AssEmbly.DebuggerGUI.ContextMenus"
         mc:Ignorable="d"
-        Title="AssEmbly Debugger" Height="700" Width="1200" Background="#FF424242" Icon="avares://AssEmbly.DebuggerGUI/Icons/bug.png" KeyDown="Window_KeyDown" Closed="Window_Closed" UseLayoutRounding="True">
+        Title="AssEmbly Debugger" Height="700" Width="1200" Background="#FF424242" Icon="avares://AssEmbly.DebuggerGUI/Icons/bug.png" Closed="Window_Closed" UseLayoutRounding="True">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -94,14 +94,14 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/processor.png"/>
-                            <TextBlock Text="Program" Foreground="White"/>
+                            <TextBlock Text="Program" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <Grid x:Name="programGrid" Background="Transparent" SizeChanged="ProgramGrid_SizeChanged" PointerWheelChanged="ProgramGrid_PointerWheelChanged">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="150"/>
                             <ColumnDefinition Width="15"/>
-                            <ColumnDefinition Width="115"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="1*"/>
@@ -110,8 +110,8 @@
                         <Canvas x:Name="programJumpArrowCanvas" Grid.Column="0" ClipToBounds="True" SizeChanged="programJumpArrowCanvas_SizeChanged"/>
                         <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#44000000"/>
                         <StackPanel x:Name="programBreakpointsPanel" Grid.Column="1" Background="#26FFFFFF"/>
-                        <Border Grid.Column="2" BorderBrush="#7F000000" BorderThickness="1,0">
-                            <StackPanel x:Name="programLinesPanel" Background="#26FFFFFF"/>
+                        <Border Grid.Column="2" BorderBrush="#7F000000" Background="#26FFFFFF" BorderThickness="1,0" Padding="5,0">
+                            <StackPanel x:Name="programLinesPanel"/>
                         </Border>
                         <StackPanel x:Name="programLabelsPanel" Grid.Column="3"/>
                         <GridSplitter Grid.Column="3" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#44000000"/>
@@ -125,7 +125,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/control-record.png"/>
-                            <TextBlock Text="Breakpoints" Foreground="White"/>
+                            <TextBlock Text="Breakpoints" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -149,7 +149,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/block.png"/>
-                            <TextBlock Text="Memory Regions" Foreground="White"/>
+                            <TextBlock Text="Memory Regions" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -178,7 +178,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/tag-label.png"/>
-                            <TextBlock Text="Labels" Foreground="White"/>
+                            <TextBlock Text="Labels" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -202,7 +202,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/chart.png"/>
-                            <TextBlock Text="Heap Stats" Foreground="White"/>
+                            <TextBlock Text="Heap Stats" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer Margin="5">
@@ -241,7 +241,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/gear.png"/>
-                            <TextBlock Text="New Processor Options" Foreground="White"/>
+                            <TextBlock Text="New Processor Options" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <StackPanel Margin="5">
@@ -260,7 +260,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/drawer-open.png"/>
-                            <TextBlock Text="Registers" Foreground="White"/>
+                            <TextBlock Text="Registers" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer Background="#4C000000">
@@ -425,7 +425,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/drawer--record.png"/>
-                            <TextBlock Text="Register Watch" Foreground="White"/>
+                            <TextBlock Text="Register Watch" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -450,7 +450,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/drawer--lock.png"/>
-                            <TextBlock Text="Persistent Register Edits" Foreground="White"/>
+                            <TextBlock Text="Persistent Register Edits" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -480,13 +480,13 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/memory.png"/>
-                            <TextBlock Text="Memory" Foreground="White"/>
+                            <TextBlock Text="Memory" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto">
                         <Grid x:Name="memoryDataGrid" Background="Transparent" PointerWheelChanged="MemoryGrid_PointerWheelChanged" SizeChanged="MemoryGrid_SizeChanged">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="115"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -549,41 +549,41 @@
                             <Border Grid.Row="0" Grid.Column="17" Grid.ColumnSpan="16" Background="#26FFFFFF" BorderBrush="#7F000000" BorderThickness="0,0,0,1">
                                 <TextBlock Margin="5,2,5,2" Text="ASCII" Foreground="White" FontFamily="Consolas" HorizontalAlignment="Left"/>
                             </Border>
-                            <Border Grid.Column="0" Grid.Row="1" BorderBrush="#7F000000" BorderThickness="1,0">
-                                <StackPanel x:Name="memoryAddressPanel" Background="#26FFFFFF"/>
+                            <Border Grid.Column="0" Grid.Row="1" BorderBrush="#7F000000" Background="#26FFFFFF" BorderThickness="1,0" Padding="5,2">
+                                <StackPanel x:Name="memoryAddressPanel"/>
                             </Border>
-                            <StackPanel x:Name="memoryBytesPanel0" Grid.Column="1" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel1" Grid.Column="2" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel2" Grid.Column="3" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel3" Grid.Column="4" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel4" Grid.Column="5" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel5" Grid.Column="6" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel6" Grid.Column="7" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel7" Grid.Column="8" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel8" Grid.Column="9" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanel9" Grid.Column="10" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelA" Grid.Column="11" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelB" Grid.Column="12" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelC" Grid.Column="13" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelD" Grid.Column="14" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelE" Grid.Column="15" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryBytesPanelF" Grid.Column="16" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel0" Grid.Column="17" Grid.Row="1" Margin="5,0,0,0"/>
-                            <StackPanel x:Name="memoryAsciiPanel1" Grid.Column="18" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel2" Grid.Column="19" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel3" Grid.Column="20" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel4" Grid.Column="21" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel5" Grid.Column="22" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel6" Grid.Column="23" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel7" Grid.Column="24" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel8" Grid.Column="25" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanel9" Grid.Column="26" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelA" Grid.Column="27" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelB" Grid.Column="28" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelC" Grid.Column="29" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelD" Grid.Column="30" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelE" Grid.Column="31" Grid.Row="1"/>
-                            <StackPanel x:Name="memoryAsciiPanelF" Grid.Column="32" Grid.Row="1"/>
+                            <StackPanel x:Name="memoryBytesPanel0" Grid.Column="1" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel1" Grid.Column="2" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel2" Grid.Column="3" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel3" Grid.Column="4" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel4" Grid.Column="5" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel5" Grid.Column="6" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel6" Grid.Column="7" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel7" Grid.Column="8" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel8" Grid.Column="9" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanel9" Grid.Column="10" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelA" Grid.Column="11" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelB" Grid.Column="12" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelC" Grid.Column="13" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelD" Grid.Column="14" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelE" Grid.Column="15" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryBytesPanelF" Grid.Column="16" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel0" Grid.Column="17" Grid.Row="1" Margin="5,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel1" Grid.Column="18" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel2" Grid.Column="19" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel3" Grid.Column="20" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel4" Grid.Column="21" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel5" Grid.Column="22" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel6" Grid.Column="23" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel7" Grid.Column="24" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel8" Grid.Column="25" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanel9" Grid.Column="26" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelA" Grid.Column="27" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelB" Grid.Column="28" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelC" Grid.Column="29" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelD" Grid.Column="30" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelE" Grid.Column="31" Grid.Row="1" Margin="0,2,0,0"/>
+                            <StackPanel x:Name="memoryAsciiPanelF" Grid.Column="32" Grid.Row="1" Margin="0,2,0,0"/>
                             <ScrollBar x:Name="memoryScroll" Grid.Column="34" Grid.Row="1" SmallChange="1" Scroll="memoryScroll_Scroll"/>
                         </Grid>
                     </ScrollViewer>
@@ -592,7 +592,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/memory-record.png"/>
-                            <TextBlock Text="Memory Watch" Foreground="White"/>
+                            <TextBlock Text="Memory Watch" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -621,7 +621,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/address-book.png"/>
-                            <TextBlock Text="Saved Addresses" Foreground="White"/>
+                            <TextBlock Text="Saved Addresses" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -645,7 +645,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/memory--lock.png"/>
-                            <TextBlock Text="Persistent Memory Edits" Foreground="White"/>
+                            <TextBlock Text="Persistent Memory Edits" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
@@ -668,7 +668,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/terminal.png"/>
-                            <TextBlock Text="Console" Foreground="White"/>
+                            <TextBlock Text="Console" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <Grid>
@@ -686,19 +686,19 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/layers-stack-arrange.png"/>
-                            <TextBlock Text="Stack" Foreground="White"/>
+                            <TextBlock Text="Stack" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <Grid x:Name="stackGrid" Background="Transparent" SizeChanged="StackGrid_SizeChanged" PointerWheelChanged="StackGrid_PointerWheelChanged">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="25"/>
-                            <ColumnDefinition Width="115"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="1*"/>
                             <ColumnDefinition Width="20"/>
                         </Grid.ColumnDefinitions>
                         <Canvas x:Name="stackBracketCanvas" Grid.Column="0" ClipToBounds="True" SizeChanged="stackBracketCanvas_SizeChanged"/>
-                        <Border Grid.Column="1" BorderBrush="#7F000000" BorderThickness="1,0">
-                            <StackPanel x:Name="stackAddressesPanel" Background="#26FFFFFF"/>
+                        <Border Grid.Column="1" BorderBrush="#7F000000" Background="#26FFFFFF" BorderThickness="1,0" Padding="5,0">
+                            <StackPanel x:Name="stackAddressesPanel"/>
                         </Border>
                         <StackPanel x:Name="stackValuePanel" Grid.Column="2"/>
                         <ScrollBar x:Name="stackScroll" Grid.Column="3" SmallChange="1" Scroll="stackScroll_Scroll"/>
@@ -708,7 +708,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Center" Source="avares://AssEmbly.DebuggerGUI/Icons/balloons.png"/>
-                            <TextBlock Text="Call Stack" Foreground="White"/>
+                            <TextBlock Text="Call Stack" Margin="5,0,0,0" Foreground="White"/>
                         </StackPanel>
                     </TabItem.Header>
                     <ScrollViewer>
