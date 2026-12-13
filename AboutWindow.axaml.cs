@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Reflection;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace AssEmbly.DebuggerGUI
 {
@@ -22,7 +23,7 @@ namespace AssEmbly.DebuggerGUI
             copyrightText.Text = attributes.Length == 0 ? "" : ((AssemblyCopyrightAttribute)attributes[0]).Copyright;
         }
 
-        private void IconAttribution_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void IconAttribution_PointerReleased(object sender, PointerReleasedEventArgs e)
         {
             Process.Start(new ProcessStartInfo("http://p.yusukekamiyamane.com/")
             {

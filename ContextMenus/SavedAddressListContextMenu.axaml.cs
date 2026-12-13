@@ -1,5 +1,5 @@
-﻿using System.Windows;
-using System.Windows.Controls;
+﻿using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
@@ -31,9 +31,9 @@ namespace AssEmbly.DebuggerGUI.ContextMenus
 
             Address = address;
             // Only show remove item if this context menu has a saved address associated with it
-            removeItem.Visibility = Visibility.Visible;
-            programItem.Visibility = Visibility.Visible;
-            memoryItem.Visibility = Visibility.Visible;
+            removeItem.IsVisible = true;
+            programItem.IsVisible = true;
+            memoryItem.IsVisible = true;
         }
 
         private void RemoveItem_Click(object sender, RoutedEventArgs e)

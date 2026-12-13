@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AssEmbly.DebuggerGUI.csproj" />
+  <Project Path="AssEmbly/AssEmbly.csproj" />
+</Solution>

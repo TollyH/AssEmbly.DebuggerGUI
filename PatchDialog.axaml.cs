@@ -1,7 +1,8 @@
 ﻿using System.Buffers.Binary;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 
 namespace AssEmbly.DebuggerGUI
 {
@@ -68,24 +69,22 @@ namespace AssEmbly.DebuggerGUI
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = true;
-            Close();
+            Close(true);
         }
 
-        private void inputBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void inputBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                DialogResult = true;
-                Close();
+                Close(true);
             }
         }
 
-        private void inputBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        private void inputBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             try
             {
-                string[] lineComponents = Assembler.ParseLine(inputBox.Text);
+                string[] lineComponents = Assembler.ParseLine(inputBox.Text ?? "");
                 if (lineComponents.Length == 0)
                 {
                     throw new Exception("Instruction cannot be empty.");

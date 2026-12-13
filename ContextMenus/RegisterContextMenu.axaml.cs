@@ -1,5 +1,6 @@
-﻿using System.Windows;
-using System.Windows.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
@@ -8,12 +9,12 @@ namespace AssEmbly.DebuggerGUI.ContextMenus
     /// </summary>
     public partial class RegisterContextMenu : ContextMenu
     {
-        public static readonly DependencyProperty RepresentedRegisterProperty = DependencyProperty.Register(
-            nameof(RepresentedRegister), typeof(Register), typeof(RegisterContextMenu));
+        public static readonly StyledProperty<Register> RepresentedRegisterProperty =
+            AvaloniaProperty.Register<RegisterContextMenu, Register>(nameof(RepresentedRegister));
 
         public Register RepresentedRegister
         {
-            get => (Register)GetValue(RepresentedRegisterProperty);
+            get => GetValue(RepresentedRegisterProperty);
             set => SetValue(RepresentedRegisterProperty, value);
         }
 

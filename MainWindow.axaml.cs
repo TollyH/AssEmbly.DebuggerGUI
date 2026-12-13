@@ -1,12 +1,16 @@
 ﻿using System.Buffers.Binary;
 using System.Globalization;
-using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Shapes;
-using Microsoft.Win32;
+using Avalonia;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
 
 namespace AssEmbly.DebuggerGUI
 {
@@ -69,6 +73,8 @@ namespace AssEmbly.DebuggerGUI
 
         private readonly SyntaxHighlighting highlighter = new();
 
+        private readonly RowDefinition memoryDataRow;
+
         private const double lineHeight = 14;
 
         private const double jumpArrowOffset = lineHeight / 2;
@@ -119,6 +125,8 @@ namespace AssEmbly.DebuggerGUI
 
             consoleOutput = new VirtualConsoleOutputStream(consoleOutputBlock, Dispatcher);
             consoleInput = new VirtualConsoleInputStream(consoleInputBox, Dispatcher);
+
+            memoryDataRow = memoryDataGrid.RowDefinitions[1];
         }
 
         ~MainWindow()
@@ -126,22 +134,22 @@ namespace AssEmbly.DebuggerGUI
             Dispose();
         }
 
-        public void LoadExecutable(string path)
+        public async Task LoadExecutable(string path)
         {
             AAPFile executable;
             try
             {
-                executable = new AAPFile(File.ReadAllBytes(path));
+                executable = new AAPFile(await File.ReadAllBytesAsync(path));
             }
             catch (Exception exc)
             {
-                ShowErrorDialog(exc.Message, "Error loading executable");
+                await ShowErrorDialog(exc.Message, "Error loading executable");
                 return;
             }
 
             Environment.CurrentDirectory = System.IO.Path.GetDirectoryName(path) ?? Environment.CurrentDirectory;
 
-            LoadExecutable(System.IO.Path.GetFileName(path), executable.Program, executable.EntryPoint);
+            await LoadExecutable(System.IO.Path.GetFileName(path), executable.Program, executable.EntryPoint);
 
             lastOpenedPath = path;
             executablePathText.Text = path;
@@ -151,32 +159,32 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        public void LoadRawExecutable(string path)
+        public async Task LoadRawExecutable(string path)
         {
             byte[] executable;
             try
             {
-                executable = File.ReadAllBytes(path);
+                executable = await File.ReadAllBytesAsync(path);
             }
             catch (Exception exc)
             {
-                ShowErrorDialog(exc.Message, "Error loading executable");
+                await ShowErrorDialog(exc.Message, "Error loading executable");
                 return;
             }
 
             Environment.CurrentDirectory = System.IO.Path.GetDirectoryName(path) ?? Environment.CurrentDirectory;
 
-            LoadExecutable(System.IO.Path.GetFileName(path), executable, 0);
+            await LoadExecutable(System.IO.Path.GetFileName(path), executable, 0);
 
             lastOpenedPath = path;
             executablePathText.Text = path;
         }
 
-        public void LoadExecutable(string programName, byte[] program, ulong entryPoint)
+        public async Task LoadExecutable(string programName, byte[] program, ulong entryPoint)
         {
             if (!ulong.TryParse(memorySizeInput.Text, out ulong memorySize))
             {
-                ShowErrorDialog("Entered memory size is not valid.", "Error creating processor");
+                await ShowErrorDialog("Entered memory size is not valid.", "Error creating processor");
                 return;
             }
 
@@ -197,7 +205,7 @@ namespace AssEmbly.DebuggerGUI
             }
             catch (Exception exc)
             {
-                ShowErrorDialog(exc.Message, "Error creating processor");
+                await ShowErrorDialog(exc.Message, "Error creating processor");
                 return;
             }
 
@@ -211,7 +219,7 @@ namespace AssEmbly.DebuggerGUI
             ScrollToProgramOffset(entryPoint);
         }
 
-        public void LoadADI(string path)
+        public async Task LoadADI(string path)
         {
             if (DebuggingProcessor is null)
             {
@@ -242,18 +250,18 @@ namespace AssEmbly.DebuggerGUI
             }
             catch (Exception exc)
             {
-                ShowErrorDialog(exc.Message, "Error loading debug information file");
+                await ShowErrorDialog(exc.Message, "Error loading debug information file");
                 return;
             }
 
             UpdateAllInformation();
         }
 
-        public void ReloadLastExecutable()
+        public async Task ReloadLastExecutable()
         {
             if (lastOpenedPath is not null)
             {
-                LoadExecutable(lastOpenedPath);
+                await LoadExecutable(lastOpenedPath);
             }
         }
 
@@ -450,7 +458,7 @@ namespace AssEmbly.DebuggerGUI
             executablePathText.Text = "No executable loaded";
         }
 
-        public void DeleteProgramSaveState()
+        public async Task DeleteProgramSaveState()
         {
             if (DebuggingProcessor is null)
             {
@@ -459,7 +467,7 @@ namespace AssEmbly.DebuggerGUI
 
             programState.Delete();
             UnloadExecutable(false);
-            ReloadLastExecutable();
+            await ReloadLastExecutable();
         }
 
         public void UpdateAllInformation()
@@ -492,7 +500,7 @@ namespace AssEmbly.DebuggerGUI
                 TextBlock blockExtra = registerValueExtraBlocks[(int)register];
 
                 ulong value = DebuggingProcessor.Registers[(int)register];
-                string oldText = block.Text;
+                string oldText = block.Text ?? "";
                 string newText = value.ToString("X16");
                 block.Text = newText;
 
@@ -516,7 +524,7 @@ namespace AssEmbly.DebuggerGUI
                     blockExtra.Text = value.ToString();
                 }
 
-                SolidColorBrush textColour = programState.PersistentRegisterEdits.ContainsKey(register)
+                IBrush textColour = programState.PersistentRegisterEdits.ContainsKey(register)
                     ? Brushes.Gold
                     : oldText != newText
                         ? Brushes.LightCoral
@@ -524,11 +532,12 @@ namespace AssEmbly.DebuggerGUI
                 block.Foreground = textColour;
                 blockExtra.Foreground = textColour;
 
-                block.ToolTip = $"{value} = {(long)value} = 0x{value:X} = 0b{value:B} = {floatingValue}";
+                string tooltip = $"{value} = {(long)value} = 0x{value:X} = 0b{value:B} = {floatingValue}";
                 if (value is >= 32 and <= 126)
                 {
-                    block.ToolTip += $" = '{((char)value).EscapeCharacter()}'";
+                    tooltip += $" = '{((char)value).EscapeCharacter()}'";
                 }
+                ToolTip.SetTip(block, tooltip);
             }
 
             foreach (StatusFlags flag in Enum.GetValues<StatusFlags>())
@@ -539,11 +548,11 @@ namespace AssEmbly.DebuggerGUI
                 }
 
                 char bit = (DebuggingProcessor.Registers[(int)Register.rsf] & (ulong)flag) != 0 ? '1' : '0';
-                string oldText = block.Text;
+                string oldText = block.Text ?? "";
                 string newText = $"{flag}: {bit}";
                 block.Text = newText;
 
-                SolidColorBrush textColour = oldText == newText ? Brushes.White : Brushes.LightCoral;
+                IBrush textColour = oldText == newText ? Brushes.White : Brushes.LightCoral;
                 block.Foreground = textColour;
             }
         }
@@ -563,11 +572,11 @@ namespace AssEmbly.DebuggerGUI
             {
                 if (startAddressIndex + i >= disassembledAddresses.Count)
                 {
-                    programBytesPanel.Children[i].Visibility = Visibility.Collapsed;
-                    programBreakpointsPanel.Children[i].Visibility = Visibility.Collapsed;
-                    programLinesPanel.Children[i].Visibility = Visibility.Collapsed;
-                    programLabelsPanel.Children[i].Visibility = Visibility.Collapsed;
-                    programCodePanel.Children[i].Visibility = Visibility.Collapsed;
+                    programBytesPanel.Children[i].IsVisible = false;
+                    programBreakpointsPanel.Children[i].IsVisible = false;
+                    programLinesPanel.Children[i].IsVisible = false;
+                    programLabelsPanel.Children[i].IsVisible = false;
+                    programCodePanel.Children[i].IsVisible = false;
                 }
                 else
                 {
@@ -576,7 +585,7 @@ namespace AssEmbly.DebuggerGUI
                     currentlyRenderedInstructions[(ulong)addressRange.Start] = i;
 
                     TextBlock bytesBlock = (TextBlock)programBytesPanel.Children[i];
-                    bytesBlock.Visibility = Visibility.Visible;
+                    bytesBlock.IsVisible = true;
                     bytesBlock.Text = "";
                     foreach (byte programByte in DebuggingProcessor!.Memory.AsSpan((int)addressRange.Start, (int)addressRange.Length))
                     {
@@ -585,13 +594,13 @@ namespace AssEmbly.DebuggerGUI
                     ((ContextMenus.ProgramContextMenu)bytesBlock.ContextMenu!).Address = (ulong)addressRange.Start;
 
                     BreakpointButton breakpointButton = (BreakpointButton)programBreakpointsPanel.Children[i];
-                    breakpointButton.Visibility = Visibility.Visible;
+                    breakpointButton.IsVisible = true;
                     breakpointButton.Address = (ulong)addressRange.Start;
                     breakpointButton.IsChecked = programState.Breakpoints.Contains(new RegisterValueBreakpoint(Register.rpo, (ulong)addressRange.Start));
                     ((ContextMenus.ProgramContextMenu)breakpointButton.ContextMenu!).Address = (ulong)addressRange.Start;
 
                     TextBlock lineBlock = (TextBlock)programLinesPanel.Children[i];
-                    lineBlock.Visibility = Visibility.Visible;
+                    lineBlock.IsVisible = true;
                     lineBlock.Text = addressRange.Start.ToString("X16");
                     lineBlock.Foreground = (ulong)addressRange.Start == DebuggingProcessor.Registers[(int)Register.rpo]
                         ? Brushes.LightCoral
@@ -599,7 +608,7 @@ namespace AssEmbly.DebuggerGUI
                     ((ContextMenus.ProgramContextMenu)lineBlock.ContextMenu!).Address = (ulong)addressRange.Start;
 
                     TextBlock labelsBlock = (TextBlock)programLabelsPanel.Children[i];
-                    labelsBlock.Visibility = Visibility.Visible;
+                    labelsBlock.IsVisible = true;
                     labelsBlock.Text = "";
                     foreach ((string name, _) in programState.Labels.Where(l => l.Value == (ulong)addressRange.Start))
                     {
@@ -608,7 +617,8 @@ namespace AssEmbly.DebuggerGUI
                     ((ContextMenus.ProgramContextMenu)labelsBlock.ContextMenu!).Address = (ulong)addressRange.Start;
 
                     TextBlock codeBlock = (TextBlock)programCodePanel.Children[i];
-                    codeBlock.Visibility = Visibility.Visible;
+                    codeBlock.IsVisible = true;
+                    codeBlock.Inlines = new InlineCollection();
                     ((ContextMenus.ProgramContextMenu)codeBlock.ContextMenu!).Address = (ulong)addressRange.Start;
 
                     string line = disassembledLines[(ulong)addressRange.Start].Line;
@@ -619,7 +629,6 @@ namespace AssEmbly.DebuggerGUI
                             line += $"  ; 0x{referencedAddress:X} -> :{label}";
                         }
                     }
-                    codeBlock.Inlines.Clear();
                     codeBlock.Inlines.AddRange(highlighter.HighlightLine(line));
                 }
             }
@@ -1058,11 +1067,11 @@ namespace AssEmbly.DebuggerGUI
                 TextBlock addressBlock = (TextBlock)memoryAddressPanel.Children[i];
                 if (startAddress >= DebuggingProcessor.Memory.Length)
                 {
-                    addressBlock.Visibility = Visibility.Hidden;
+                    addressBlock.IsVisible = false;
                 }
                 else
                 {
-                    addressBlock.Visibility = Visibility.Visible;
+                    addressBlock.IsVisible = true;
                     addressBlock.Text = startAddress.ToString("X16");
                 }
 
@@ -1073,13 +1082,13 @@ namespace AssEmbly.DebuggerGUI
                     int address = startAddress + addressOffset;
                     if (address >= DebuggingProcessor.Memory.Length)
                     {
-                        dataBlock.Visibility = Visibility.Hidden;
-                        asciiBlock.Visibility = Visibility.Hidden;
+                        dataBlock.IsVisible = false;
+                        asciiBlock.IsVisible = false;
                     }
                     else
                     {
                         byte data = DebuggingProcessor.Memory[address];
-                        SolidColorBrush? background = (ulong)address == SelectedMemoryAddress ? Brushes.Gray : null;
+                        IBrush? background = (ulong)address == SelectedMemoryAddress ? Brushes.Gray : null;
 
                         ulong? oldAddress = (ulong?)dataBlock.Tag;
                         bool sameAddress = oldAddress is not null && oldAddress == (ulong)address;
@@ -1115,7 +1124,7 @@ namespace AssEmbly.DebuggerGUI
                         }
 
                         string dataText = data.ToString("X2");
-                        SolidColorBrush foreground = programState.PersistentMemoryEdits.ContainsKey((ulong)address)
+                        IBrush foreground = programState.PersistentMemoryEdits.ContainsKey((ulong)address)
                             ? Brushes.Gold  // Address is persistently edited
                             : sameAddress && dataText != dataBlock.Text
                                 ? Brushes.LightCoral  // Data changed
@@ -1127,18 +1136,18 @@ namespace AssEmbly.DebuggerGUI
                                             ? Brushes.Turquoise  // Data watched
                                             : Brushes.White;
 
-                        dataBlock.Visibility = Visibility.Visible;
+                        dataBlock.IsVisible = true;
                         dataBlock.Text = dataText;
-                        dataBlock.ToolTip = tooltip;
+                        ToolTip.SetTip(dataBlock, tooltip);
                         dataBlock.Background = background;
                         dataBlock.Foreground = foreground;
                         dataBlock.Tag = (ulong)address;
                         ((ContextMenus.MemoryContextMenu)dataBlock.ContextMenu!).Address = (ulong)address;
 
-                        asciiBlock.Visibility = Visibility.Visible;
+                        asciiBlock.IsVisible = true;
                         // >= ' ' and <= '~'
                         asciiBlock.Text = data is >= 32 and <= 126 ? ((char)data).ToString() : ".";
-                        asciiBlock.ToolTip = tooltip;
+                        ToolTip.SetTip(asciiBlock, tooltip);
                         asciiBlock.Background = background;
                         asciiBlock.Foreground = foreground;
                         asciiBlock.Tag = (ulong)address;
@@ -1200,7 +1209,7 @@ namespace AssEmbly.DebuggerGUI
 
             memoryGraph.Children.Clear();
 
-            double memoryGraphWidth = heapStatsPanel.ActualWidth - 25;
+            double memoryGraphWidth = heapStatsPanel.Bounds.Width - 25;
             if (memoryGraphWidth <= 0)
             {
                 return;
@@ -1215,28 +1224,30 @@ namespace AssEmbly.DebuggerGUI
                 {
                     continue;
                 }
-                memoryGraph.Children.Add(new Rectangle()
+
+                Rectangle rect = new()
                 {
                     Fill = mapped ? Brushes.Red : Brushes.LawnGreen,
                     Width = widthWithoutBorder,
-                    Height = 32,
-                    SnapsToDevicePixels = true,
-                    ToolTip = $"{(mapped ? "Mapped" : "Unmapped")}" +
-                        $"\nSize: {range.Length:N0} bytes" +
-                        $"\nStart: {range.Start:X16}" +
-                        $"\nEnd: {range.LastIndex:X16}"
-                });
-                memoryGraph.Children.Add(new Rectangle()
+                    Height = 32
+                };
+                ToolTip.SetTip(rect, $"{(mapped ? "Mapped" : "Unmapped")}" +
+                    $"\nSize: {range.Length:N0} bytes" +
+                    $"\nStart: {range.Start:X16}" +
+                    $"\nEnd: {range.LastIndex:X16}");
+                memoryGraph.Children.Add(rect);
+
+                rect = new Rectangle()
                 {
                     Fill = Brushes.Black,
                     Width = 1,
-                    Height = 32,
-                    SnapsToDevicePixels = true,
-                    ToolTip = $"{(mapped ? "Mapped" : "Unmapped")}" +
-                        $"\nSize: {range.Length:N0} bytes" +
-                        $"\nStart: {range.Start:X16}" +
-                        $"\nEnd: {range.LastIndex:X16}"
-                });
+                    Height = 32
+                };
+                ToolTip.SetTip(rect, $"{(mapped ? "Mapped" : "Unmapped")}" +
+                    $"\nSize: {range.Length:N0} bytes" +
+                    $"\nStart: {range.Start:X16}" +
+                    $"\nEnd: {range.LastIndex:X16}");
+                memoryGraph.Children.Add(rect);
             }
         }
 
@@ -1333,15 +1344,15 @@ namespace AssEmbly.DebuggerGUI
                 ulong address = startAddress + ((ulong)i * 8);
                 if (address > (ulong)DebuggingProcessor!.Memory.Length - 8)
                 {
-                    stackAddressesPanel.Children[i].Visibility = Visibility.Collapsed;
-                    stackValuePanel.Children[i].Visibility = Visibility.Collapsed;
+                    stackAddressesPanel.Children[i].IsVisible = false;
+                    stackValuePanel.Children[i].IsVisible = false;
                 }
                 else
                 {
                     currentlyRenderedStackItems[address] = i;
 
                     TextBlock addressBlock = (TextBlock)stackAddressesPanel.Children[i];
-                    addressBlock.Visibility = Visibility.Visible;
+                    addressBlock.IsVisible = true;
                     addressBlock.Text = address.ToString("X16");
                     addressBlock.Foreground = address == DebuggingProcessor.Registers[(int)Register.rso]
                         ? Brushes.LightCoral
@@ -1349,7 +1360,7 @@ namespace AssEmbly.DebuggerGUI
                     ((ContextMenus.StackContextMenu)addressBlock.ContextMenu!).Address = address;
 
                     TextBlock valueBlock = (TextBlock)stackValuePanel.Children[i];
-                    valueBlock.Visibility = Visibility.Visible;
+                    valueBlock.IsVisible = true;
                     if (stackBases.Contains(address) && address <= (ulong)DebuggingProcessor.Memory.Length - callStackSize)
                     {
                         // Decode return information
@@ -1368,13 +1379,13 @@ namespace AssEmbly.DebuggerGUI
                         {
                             currentlyRenderedStackItems[address] = i;
                             valueBlock = (TextBlock)stackValuePanel.Children[i];
-                            valueBlock.Visibility = Visibility.Visible;
+                            valueBlock.IsVisible = true;
                             valueBlock.Text = $"Return rsb to {DebuggingProcessor.ReadMemoryQWord(address):X16}";
                             valueBlock.Foreground = Brushes.LightGreen;
                             ((ContextMenus.StackContextMenu)valueBlock.ContextMenu!).Address = address;
 
                             addressBlock = (TextBlock)stackAddressesPanel.Children[i];
-                            addressBlock.Visibility = Visibility.Visible;
+                            addressBlock.IsVisible = true;
                             addressBlock.Text = address.ToString("X16");
                             ((ContextMenus.StackContextMenu)addressBlock.ContextMenu!).Address = address;
 
@@ -1386,13 +1397,13 @@ namespace AssEmbly.DebuggerGUI
                         {
                             currentlyRenderedStackItems[address] = i;
                             valueBlock = (TextBlock)stackValuePanel.Children[i];
-                            valueBlock.Visibility = Visibility.Visible;
+                            valueBlock.IsVisible = true;
                             valueBlock.Text = $"Return rpo to {DebuggingProcessor.ReadMemoryQWord(address):X16}";
                             valueBlock.Foreground = Brushes.LightGreen;
                             ((ContextMenus.StackContextMenu)valueBlock.ContextMenu!).Address = address;
 
                             addressBlock = (TextBlock)stackAddressesPanel.Children[i];
-                            addressBlock.Visibility = Visibility.Visible;
+                            addressBlock.IsVisible = true;
                             addressBlock.Text = address.ToString("X16");
                             ((ContextMenus.StackContextMenu)addressBlock.ContextMenu!).Address = address;
                         }
@@ -1438,7 +1449,7 @@ namespace AssEmbly.DebuggerGUI
                         break;
                     }
 
-                    SolidColorBrush colour = currentFrame ? Brushes.LawnGreen : Brushes.LightCoral;
+                    IBrush colour = currentFrame ? Brushes.LawnGreen : Brushes.LightCoral;
 
                     double startY;
                     bool drawStartLine;
@@ -1462,49 +1473,40 @@ namespace AssEmbly.DebuggerGUI
                     }
                     else
                     {
-                        endY = stackGrid.ActualHeight;
+                        endY = stackGrid.Bounds.Height;
                         drawEndLine = false;
                     }
 
-                    double innerX = stackBracketCanvas.ActualWidth - 2;
+                    double innerX = stackBracketCanvas.Bounds.Width - 2;
                     double outerX = innerX - jumpArrowMinSize;
 
                     if (drawStartLine)
                     {
                         stackBracketCanvas.Children.Add(new Line()
                         {
-                            X1 = innerX,
-                            Y1 = startY,
-                            X2 = outerX,
-                            Y2 = startY,
+                            StartPoint = new Point(innerX, startY),
+                            EndPoint = new Point(outerX, startY),
                             StrokeThickness = 3,
-                            Stroke = colour,
-                            SnapsToDevicePixels = true
+                            Stroke = colour
                         });
                     }
 
                     stackBracketCanvas.Children.Add(new Line()
                     {
-                        X1 = outerX,
-                        Y1 = startY,
-                        X2 = outerX,
-                        Y2 = endY,
+                        StartPoint = new Point(outerX, startY),
+                        EndPoint = new Point(outerX, endY),
                         StrokeThickness = 3,
-                        Stroke = colour,
-                        SnapsToDevicePixels = true
+                        Stroke = colour
                     });
 
                     if (drawEndLine)
                     {
                         stackBracketCanvas.Children.Add(new Line()
                         {
-                            X1 = innerX,
-                            Y1 = endY,
-                            X2 = outerX,
-                            Y2 = endY,
+                            StartPoint = new Point(innerX, endY),
+                            EndPoint = new Point(outerX, endY),
                             StrokeThickness = 3,
-                            Stroke = colour,
-                            SnapsToDevicePixels = true
+                            Stroke = colour
                         });
                     }
                 }
@@ -1524,7 +1526,7 @@ namespace AssEmbly.DebuggerGUI
             programLabelsPanel.Children.Clear();
             programCodePanel.Children.Clear();
 
-            int lineCount = (int)(programGrid.ActualHeight / lineHeight);
+            int lineCount = (int)(programGrid.Bounds.Height / lineHeight);
             for (int i = 0; i < lineCount; i++)
             {
                 ContextMenus.ProgramContextMenu contextMenu = new();
@@ -1543,8 +1545,7 @@ namespace AssEmbly.DebuggerGUI
                     VerticalAlignment = VerticalAlignment.Center,
                     ContextMenu = contextMenu
                 };
-                breakpointButton.Checked += BreakpointButton_Checked;
-                breakpointButton.Unchecked += BreakpointButton_Unchecked;
+                breakpointButton.IsCheckedChanged += BreakpointButton_IsCheckedChanged;
                 programBreakpointsPanel.Children.Add(breakpointButton);
                 programBytesPanel.Children.Add(new TextBlock()
                 {
@@ -1650,7 +1651,7 @@ namespace AssEmbly.DebuggerGUI
                         Height = lineHeight,
                         ContextMenu = contextMenu
                     };
-                    dataBlock.MouseDown += MemoryBlock_MouseDown;
+                    dataBlock.PointerPressed += MemoryBlock_PointerPressed;
                     panel.Children.Add(dataBlock);
                 }
             }
@@ -1665,7 +1666,7 @@ namespace AssEmbly.DebuggerGUI
             stackAddressesPanel.Children.Clear();
             stackValuePanel.Children.Clear();
 
-            int lineCount = (int)(stackGrid.ActualHeight / lineHeight);
+            int lineCount = (int)(stackGrid.Bounds.Height / lineHeight);
             for (int i = 0; i < lineCount; i++)
             {
                 ContextMenus.StackContextMenu contextMenu = new();
@@ -1734,14 +1735,15 @@ namespace AssEmbly.DebuggerGUI
             GC.SuppressFinalize(this);
         }
 
-        private void CreateLabelPromptName(ulong address)
+        private async Task CreateLabelPromptName(ulong address)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            string? name = PromptStringInput("Enter the name of the new label", "New Label");
+            string? name = await PromptStringInput(
+                "Enter the name of the new label", "New Label");
             if (name is null)
             {
                 return;
@@ -1749,18 +1751,20 @@ namespace AssEmbly.DebuggerGUI
 
             if (!programState.Labels.TryAdd(name, address))
             {
-                ShowErrorDialog($"A label with the name \"{name}\" already exists", "Label Creation Failed");
+                await ShowErrorDialog(
+                    $"A label with the name \"{name}\" already exists", "Label Creation Failed");
             }
         }
 
-        private void SaveAddressPromptName(ulong address)
+        private async Task SaveAddressPromptName(ulong address)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            string? name = PromptStringInput("Enter a description for the saved address (optional)", "Save Address");
+            string? name = await PromptStringInput(
+                "Enter a description for the saved address (optional)", "Save Address");
             if (name is null)
             {
                 return;
@@ -1788,82 +1792,67 @@ namespace AssEmbly.DebuggerGUI
             else
             {
                 drawEndLine = false;
-                targetY = upwards ? 0 : programJumpArrowCanvas.ActualHeight;
+                targetY = upwards ? 0 : programJumpArrowCanvas.Bounds.Height;
             }
 
             double startY = startIndex * lineHeight + jumpArrowOffset;
-            double innerX = programJumpArrowCanvas.ActualWidth - 2;
+            double innerX = programJumpArrowCanvas.Bounds.Width - 2;
             double outerX = innerX - jumpArrowMinSize - (indentationIndex * jumpArrowSpacing);
 
             double arrowThickness = style is JumpArrowStyle.UnconditionalWillJump or JumpArrowStyle.ConditionalSatisfiedWillJump ? 3 : 1;
-            SolidColorBrush arrowColor = style is
+            IBrush arrowColor = style is
                 JumpArrowStyle.Unconditional
                 or JumpArrowStyle.UnconditionalWillJump
                 or JumpArrowStyle.ConditionalUnsatisfied
                     ? Brushes.DarkGray
                     : Brushes.Red;
-            DoubleCollection arrowDashArray = style is
+            AvaloniaList<double> arrowDashArray = style is
                 JumpArrowStyle.ConditionalSatisfied
                 or JumpArrowStyle.ConditionalSatisfiedWillJump
                 or JumpArrowStyle.ConditionalUnsatisfied
-                    ? new DoubleCollection([2, 2])
-                    : new DoubleCollection();
+                    ? new AvaloniaList<double>(2, 2)
+                    : new AvaloniaList<double>();
 
             programJumpArrowCanvas.Children.Add(new Line()
             {
-                X1 = innerX,
-                Y1 = startY,
-                X2 = outerX,
-                Y2 = startY,
+                StartPoint = new Point(innerX, startY),
+                EndPoint = new Point(outerX, startY),
                 StrokeThickness = arrowThickness,
                 Stroke = arrowColor,
-                StrokeDashArray = arrowDashArray,
-                SnapsToDevicePixels = true
+                StrokeDashArray = arrowDashArray
             });
             programJumpArrowCanvas.Children.Add(new Line()
             {
-                X1 = outerX,
-                Y1 = startY,
-                X2 = outerX,
-                Y2 = targetY,
+                StartPoint = new Point(outerX, startY),
+                EndPoint = new Point(outerX, targetY),
                 StrokeThickness = arrowThickness,
                 Stroke = arrowColor,
-                StrokeDashArray = arrowDashArray,
-                SnapsToDevicePixels = true
+                StrokeDashArray = arrowDashArray
             });
             if (drawEndLine)
             {
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = outerX,
-                    Y1 = targetY,
-                    X2 = innerX,
-                    Y2 = targetY,
+                    StartPoint = new Point(outerX, targetY),
+                    EndPoint = new Point(innerX, targetY),
                     StrokeThickness = arrowThickness,
                     Stroke = arrowColor,
-                    StrokeDashArray = arrowDashArray,
-                    SnapsToDevicePixels = true
+                    StrokeDashArray = arrowDashArray
                 });
                 // Arrow line head
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = innerX,
-                    Y1 = targetY + 1,
-                    X2 = innerX - jumpArrowHeadSize,
-                    Y2 = targetY - jumpArrowHeadSize + 1,
+                    StartPoint = new Point(innerX, targetY + 1),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY - jumpArrowHeadSize + 1),
                     StrokeThickness = arrowThickness,
-                    Stroke = arrowColor,
-                    SnapsToDevicePixels = true
+                    Stroke = arrowColor
                 });
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = innerX,
-                    Y1 = targetY + 1,
-                    X2 = innerX - jumpArrowHeadSize,
-                    Y2 = targetY + jumpArrowHeadSize + 1,
+                    StartPoint = new Point(innerX, targetY + 1),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY + jumpArrowHeadSize + 1),
                     StrokeThickness = arrowThickness,
-                    Stroke = arrowColor,
-                    SnapsToDevicePixels = true
+                    Stroke = arrowColor
                 });
             }
             else
@@ -1871,23 +1860,19 @@ namespace AssEmbly.DebuggerGUI
                 // Arrow line head
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = outerX + 1,
-                    Y1 = targetY,
-                    X2 = outerX - jumpArrowHeadSize + 1,
-                    Y2 = targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize),
+                    StartPoint = new Point(outerX + 1, targetY),
+                    EndPoint = new Point(
+                        outerX - jumpArrowHeadSize + 1, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
                     StrokeThickness = arrowThickness,
-                    Stroke = arrowColor,
-                    SnapsToDevicePixels = true
+                    Stroke = arrowColor
                 });
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = outerX + 1,
-                    Y1 = targetY,
-                    X2 = outerX + jumpArrowHeadSize + 1,
-                    Y2 = targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize),
+                    StartPoint = new Point(outerX + 1, targetY),
+                    EndPoint = new Point(
+                        outerX + jumpArrowHeadSize + 1, targetY + (upwards ? jumpArrowHeadSize : -jumpArrowHeadSize)),
                     StrokeThickness = arrowThickness,
-                    Stroke = arrowColor,
-                    SnapsToDevicePixels = true
+                    Stroke = arrowColor
                 });
             }
         }
@@ -1901,7 +1886,7 @@ namespace AssEmbly.DebuggerGUI
 
             int indentationIndex = currentlyRenderedPointerArrows.GetValueOrDefault(targetAddress);
 
-            double innerX = programJumpArrowCanvas.ActualWidth - 2;
+            double innerX = programJumpArrowCanvas.Bounds.Width - 2;
             double outerX = innerX - jumpArrowMinSize -
                 ((startIndentationIndex + indentationIndex) * jumpArrowSpacing * 2);
             double targetY = targetIndex * lineHeight + jumpArrowOffset;
@@ -1911,34 +1896,25 @@ namespace AssEmbly.DebuggerGUI
             {
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = outerX,
-                    Y1 = targetY,
-                    X2 = innerX,
-                    Y2 = targetY,
+                    StartPoint = new Point(outerX, targetY),
+                    EndPoint = new Point(innerX, targetY),
                     StrokeThickness = 1,
-                    Stroke = Brushes.LimeGreen,
-                    SnapsToDevicePixels = true
+                    Stroke = Brushes.LimeGreen
                 });
                 // Arrow line head
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = innerX,
-                    Y1 = targetY + 1,
-                    X2 = innerX - jumpArrowHeadSize,
-                    Y2 = targetY - jumpArrowHeadSize + 1,
+                    StartPoint = new Point(innerX, targetY + 1),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY - jumpArrowHeadSize + 1),
                     StrokeThickness = 1,
-                    Stroke = Brushes.LimeGreen,
-                    SnapsToDevicePixels = true
+                    Stroke = Brushes.LimeGreen
                 });
                 programJumpArrowCanvas.Children.Add(new Line()
                 {
-                    X1 = innerX,
-                    Y1 = targetY + 1,
-                    X2 = innerX - jumpArrowHeadSize,
-                    Y2 = targetY + jumpArrowHeadSize + 1,
+                    StartPoint = new Point(innerX, targetY + 1),
+                    EndPoint = new Point(innerX - jumpArrowHeadSize, targetY + jumpArrowHeadSize + 1),
                     StrokeThickness = 1,
-                    Stroke = Brushes.LimeGreen,
-                    SnapsToDevicePixels = true
+                    Stroke = Brushes.LimeGreen
                 });
             }
             currentlyRenderedPointerArrows[targetAddress]++;
@@ -1954,8 +1930,7 @@ namespace AssEmbly.DebuggerGUI
                 Background = Brushes.White,
                 Foreground = Brushes.Green,
                 Width = jumpArrowSpacing * 2,
-                Height = lineHeight,
-                SnapsToDevicePixels = true
+                Height = lineHeight
             };
             Canvas.SetTop(registerNameLabel, targetIndex * lineHeight);
             Canvas.SetRight(registerNameLabel, innerX - outerX);
@@ -1989,7 +1964,7 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void OnBreak(BackgroundRunner sender, bool halt)
+        private async Task OnBreak(BackgroundRunner sender, bool halt)
         {
             if (DebuggingProcessor is null || !ReferenceEquals(processorRunner, sender))
             {
@@ -1999,7 +1974,8 @@ namespace AssEmbly.DebuggerGUI
             ulong newAddress = DebuggingProcessor.Registers[(int)Register.rpo];
             if (newAddress >= (ulong)DebuggingProcessor.Memory.Length)
             {
-                ShowErrorDialog("The rpo register does not contain a valid memory address", "Invalid Program Offset");
+                await ShowErrorDialog(
+                    "The rpo register does not contain a valid memory address", "Invalid Program Offset");
                 UnloadExecutable();
                 return;
             }
@@ -2013,46 +1989,41 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void OnInstructionExecution(BackgroundRunner sender)
+        private Task OnInstructionExecution(BackgroundRunner sender)
         {
             if (DebuggingProcessor is null || !ReferenceEquals(processorRunner, sender))
             {
-                return;
+                return Task.CompletedTask;
             }
 
             ApplyPersistentEdits();
+            return Task.CompletedTask;
         }
 
-        private void OnException(BackgroundRunner sender, Exception exception)
+        private async Task OnException(BackgroundRunner sender, Exception exception)
         {
             if (!ReferenceEquals(processorRunner, sender))
             {
                 return;
             }
 
-            ShowErrorDialog($"{exception.GetType()}: {exception.Message}", "AssEmbly Exception");
+            await ShowErrorDialog($"{exception.GetType()}: {exception.Message}", "AssEmbly Exception");
 
             UpdateAllInformation();
             UnloadExecutable();
         }
 
-        private void ShowErrorDialog(string message, string title)
+        private async Task ShowErrorDialog(string message, string title)
         {
-            DialogPopup popup = new(message, title, DialogPopup.ErrorIcon)
-            {
-                Owner = this
-            };
-            popup.ShowDialog();
+            DialogPopup popup = new(message, title, DialogPopup.ErrorIcon);
+            await popup.ShowDialog(this);
         }
 
-        private long? PromptNumberInput(string message, string title)
+        private async Task<long?> PromptNumberInput(string message, string title)
         {
-            DialogPopup popup = new(message, title, DialogPopup.QuestionIcon, true)
-            {
-                Owner = this
-            };
+            DialogPopup popup = new(message, title, DialogPopup.QuestionIcon, true);
 
-            if (!(popup.ShowDialog() ?? false))
+            if (!await popup.ShowDialog<bool>(this))
             {
                 return null;
             }
@@ -2075,19 +2046,16 @@ namespace AssEmbly.DebuggerGUI
             }
             catch (Exception exception)
             {
-                ShowErrorDialog("The entered value was invalid.\n" + exception.Message, "Invalid Value");
+                await ShowErrorDialog("The entered value was invalid.\n" + exception.Message, "Invalid Value");
                 return null;
             }
         }
 
-        private string? PromptStringInput(string message, string title)
+        private async Task<string?> PromptStringInput(string message, string title)
         {
-            DialogPopup popup = new(message, title, DialogPopup.QuestionIcon, true)
-            {
-                Owner = this
-            };
+            DialogPopup popup = new(message, title, DialogPopup.QuestionIcon, true);
 
-            if (!(popup.ShowDialog() ?? false))
+            if (!await popup.ShowDialog<bool>(this))
             {
                 return null;
             }
@@ -2095,7 +2063,7 @@ namespace AssEmbly.DebuggerGUI
             return popup.InputText;
         }
 
-        private void PromptInstructionPatch(ulong address, bool continuous)
+        private async Task PromptInstructionPatch(ulong address, bool continuous)
         {
             if (DebuggingProcessor is null)
             {
@@ -2124,11 +2092,8 @@ namespace AssEmbly.DebuggerGUI
                     proceedingNops++;
                 }
 
-                PatchDialog dialog = new(currentLine, address, (int)instructionSize + proceedingNops, (int)instructionSize, programState.Labels)
-                {
-                    Owner = this
-                };
-                if (!(dialog.ShowDialog() ?? false) || dialog.AssemblyResult == PatchDialog.ResultType.Fail)
+                PatchDialog dialog = new(currentLine, address, (int)instructionSize + proceedingNops, (int)instructionSize, programState.Labels);
+                if (!await dialog.ShowDialog<bool>(this) || dialog.AssemblyResult == PatchDialog.ResultType.Fail)
                 {
                     return;
                 }
@@ -2146,64 +2111,87 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void PromptOpenExecutableFile()
+        private async Task PromptOpenExecutableFile()
         {
-            OpenFileDialog dialog = new()
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
             {
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Filter = "Assembled AssEmbly Programs (*.aap)|*.aap|All file types|*",
-                Title = "Open Executable"
-            };
-            if (dialog.ShowDialog(this) ?? false)
+                AllowMultiple = false,
+                Title = "Open Executable",
+                FileTypeFilter = new List<FilePickerFileType>()
+                {
+                    new("Assembled AssEmbly Programs")
+                    {
+                        Patterns = new List<string>() { "*.aap" }
+                    },
+                    new("All file types")
+                    {
+                        Patterns = new List<string>() { "*" }
+                    }
+                }
+            });
+            if (files.Count > 0)
             {
-                LoadExecutable(dialog.FileName);
+                await LoadExecutable(files[0].Path.LocalPath);
             }
         }
 
-        private void PromptOpenRawExecutableFile()
+        private async Task PromptOpenRawExecutableFile()
         {
-            OpenFileDialog dialog = new()
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
             {
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Filter = "All file types|*",
-                Title = "Open Raw Executable"
-            };
-            if (dialog.ShowDialog(this) ?? false)
+                AllowMultiple = false,
+                Title = "Open Raw Executable",
+                FileTypeFilter = new List<FilePickerFileType>()
+                {
+                    new("All file types")
+                    {
+                        Patterns = new List<string>() { "*" }
+                    }
+                }
+            });
+            if (files.Count > 0)
             {
-                LoadRawExecutable(dialog.FileName);
+                await LoadRawExecutable(files[0].Path.LocalPath);
             }
         }
 
-        private void PromptOpenADIFile()
+        private async Task PromptOpenADIFile()
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            OpenFileDialog dialog = new()
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
             {
-                CheckFileExists = true,
-                CheckPathExists = true,
-                Filter = "AssEmbly Debug Information (*.adi)|*.adi|All file types|*",
-                Title = "Open Debug Information File"
-            };
-            if (dialog.ShowDialog(this) ?? false)
+                AllowMultiple = false,
+                Title = "Open Debug Information File",
+                FileTypeFilter = new List<FilePickerFileType>()
+                {
+                    new("AssEmbly Debug Information")
+                    {
+                        Patterns = new List<string>() { "*.adi" }
+                    },
+                    new("All file types")
+                    {
+                        Patterns = new List<string>() { "*" }
+                    }
+                }
+            });
+            if (files.Count > 0)
             {
-                LoadADI(dialog.FileName);
+                await LoadADI(files[0].Path.LocalPath);
             }
         }
 
-        private void PromptScrollToProgramOffset()
+        private async Task PromptScrollToProgramOffset()
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? address = PromptNumberInput("Enter program offset to scroll to", "Enter Offset");
+            long? address = await PromptNumberInput("Enter program offset to scroll to", "Enter Offset");
             if (address is not null)
             {
                 ScrollToProgramOffset((ulong)address);
@@ -2212,14 +2200,14 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void PromptScrollAndSelectMemoryOffset()
+        private async Task PromptScrollAndSelectMemoryOffset()
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? address = PromptNumberInput("Enter memory address to scroll to", "Enter Address");
+            long? address = await PromptNumberInput("Enter memory address to scroll to", "Enter Address");
             if (address is not null)
             {
                 ScrollAndSelectMemoryOffset((ulong)address);
@@ -2228,38 +2216,38 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void PromptCreateLabelAtCurrentOffset()
+        private async Task PromptCreateLabelAtCurrentOffset()
         {
             if (DebuggingProcessor is null || (processorRunner?.IsBusy ?? true))
             {
                 return;
             }
 
-            CreateLabelPromptName(DebuggingProcessor.Registers[(int)Register.rpo]);
+            await CreateLabelPromptName(DebuggingProcessor.Registers[(int)Register.rpo]);
 
             UpdateAllInformation();
         }
 
-        private void PromptPatchCurrentInstruction()
+        private async Task PromptPatchCurrentInstruction()
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            PromptInstructionPatch(DebuggingProcessor.Registers[(int)Register.rpo], true);
+            await PromptInstructionPatch(DebuggingProcessor.Registers[(int)Register.rpo], true);
 
             UpdateAllInformation();
         }
 
-        private void PromptSaveSelectedAddress()
+        private async Task PromptSaveSelectedAddress()
         {
             if (DebuggingProcessor is null || (processorRunner?.IsBusy ?? true))
             {
                 return;
             }
 
-            SaveAddressPromptName(SelectedMemoryAddress);
+            await SaveAddressPromptName(SelectedMemoryAddress);
 
             UpdateAllInformation();
         }
@@ -2282,28 +2270,25 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
-        private void OpenAboutWindowDialog()
+        private async Task OpenAboutWindowDialog()
         {
-            AboutWindow window = new()
-            {
-                Owner = this
-            };
-            window.ShowDialog();
+            AboutWindow window = new();
+            await window.ShowDialog(this);
         }
 
-        private void AboutItem_Click(object sender, RoutedEventArgs e)
+        private async void AboutItem_Click(object sender, RoutedEventArgs e)
         {
-            OpenAboutWindowDialog();
+            await OpenAboutWindowDialog();
         }
 
-        private void OpenItem_Click(object sender, RoutedEventArgs e)
+        private async void OpenItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptOpenExecutableFile();
+            await PromptOpenExecutableFile();
         }
 
-        private void OpenRawItem_Click(object sender, RoutedEventArgs e)
+        private async void OpenRawItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptOpenRawExecutableFile();
+            await PromptOpenRawExecutableFile();
         }
 
         private void StepInItem_Click(object sender, RoutedEventArgs e)
@@ -2316,17 +2301,17 @@ namespace AssEmbly.DebuggerGUI
             UnloadExecutable();
         }
 
-        private void RestartItem_Click(object sender, RoutedEventArgs e)
+        private async void RestartItem_Click(object sender, RoutedEventArgs e)
         {
-            ReloadLastExecutable();
+            await ReloadLastExecutable();
         }
 
         private void consoleOutputBlock_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            consoleScroll.ScrollToBottom();
+            consoleScroll.ScrollToEnd();
         }
 
-        private void programScroll_Scroll(object sender, System.Windows.Controls.Primitives.ScrollEventArgs e)
+        private void programScroll_Scroll(object sender, Avalonia.Controls.Primitives.ScrollEventArgs e)
         {
             UpdateDisassemblyView();
         }
@@ -2336,15 +2321,15 @@ namespace AssEmbly.DebuggerGUI
             ReloadDisassemblyView();
         }
 
-        private void ProgramGrid_MouseWheel(object sender, MouseWheelEventArgs e)
+        private void ProgramGrid_PointerWheelChanged(object sender, PointerWheelEventArgs e)
         {
-            programScroll.Value -= Math.CopySign(programScroll.ActualHeight / lineHeight / 4, e.Delta);
+            programScroll.Value -= Math.CopySign(programScroll.Bounds.Height / lineHeight / 4, e.Delta.Y);
             UpdateDisassemblyView();
         }
 
-        private void MemoryGrid_MouseWheel(object sender, MouseWheelEventArgs e)
+        private void MemoryGrid_PointerWheelChanged(object sender, PointerWheelEventArgs e)
         {
-            memoryScroll.Value -= Math.CopySign(memoryScroll.ActualHeight / lineHeight / 4, e.Delta);
+            memoryScroll.Value -= Math.CopySign(memoryScroll.Bounds.Height / lineHeight / 4, e.Delta.Y);
             UpdateMemoryView();
         }
 
@@ -2358,22 +2343,22 @@ namespace AssEmbly.DebuggerGUI
             ResumeExecution();
         }
 
-        private void BreakpointButton_Unchecked(object sender, RoutedEventArgs e)
+        private void BreakpointButton_IsCheckedChanged(object? sender, RoutedEventArgs e)
         {
-            if (DebuggingProcessor is null)
+            if (DebuggingProcessor is null || sender is not BreakpointButton button)
             {
                 return;
             }
-            _ = programState.Breakpoints.Remove(new RegisterValueBreakpoint(Register.rpo, ((BreakpointButton)sender).Address));
-        }
 
-        private void BreakpointButton_Checked(object sender, RoutedEventArgs e)
-        {
-            if (DebuggingProcessor is null)
+            RegisterValueBreakpoint breakpoint = new(Register.rpo, button.Address);
+            if (button.IsChecked ?? false)
             {
-                return;
+                _ = programState.Breakpoints.Add(breakpoint);
             }
-            _ = programState.Breakpoints.Add(new RegisterValueBreakpoint(Register.rpo, ((BreakpointButton)sender).Address));
+            else
+            {
+                _ = programState.Breakpoints.Remove(breakpoint);
+            }
         }
 
         private void BreakpointItem_Click(object sender, RoutedEventArgs e)
@@ -2383,6 +2368,11 @@ namespace AssEmbly.DebuggerGUI
 
         private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             switch (mainTabControl.SelectedIndex)
             {
                 case 0:  // Program tab
@@ -2405,6 +2395,11 @@ namespace AssEmbly.DebuggerGUI
 
         private void MemoryTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             switch (memoryTabControl.SelectedIndex)
             {
                 case 0:  // Memory tab
@@ -2424,6 +2419,11 @@ namespace AssEmbly.DebuggerGUI
 
         private void RegisterTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             switch (registerTabControl.SelectedIndex)
             {
                 case 0:  // Register tab
@@ -2440,6 +2440,11 @@ namespace AssEmbly.DebuggerGUI
 
         private void InterfaceTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             switch (interfaceTabControl.SelectedIndex)
             {
                 case 1:  // Stack tab
@@ -2462,14 +2467,14 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void ContextMenu_BreakpointAdded(ContextMenus.BreakpointListContextMenu sender)
+        private async void ContextMenu_BreakpointAdded(ContextMenus.BreakpointListContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the address to break on", "New Breakpoint");
+            long? value = await PromptNumberInput("Enter the address to break on", "New Breakpoint");
             if (value is null)
             {
                 return;
@@ -2478,25 +2483,25 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void ADIItem_Click(object sender, RoutedEventArgs e)
+        private async void ADIItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptOpenADIFile();
+            await PromptOpenADIFile();
         }
 
-        private void ContextMenu_LabelAdded(ContextMenus.LabelListContextMenu sender)
+        private async void ContextMenu_LabelAdded(ContextMenus.LabelListContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the address to add a label to", "New Label");
+            long? value = await PromptNumberInput("Enter the address to add a label to", "New Label");
             if (value is null)
             {
                 return;
             }
 
-            CreateLabelPromptName((ulong)value);
+            await CreateLabelPromptName((ulong)value);
 
             UpdateAllInformation();
         }
@@ -2507,9 +2512,9 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void LabelItem_Click(object sender, RoutedEventArgs e)
+        private async void LabelItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptCreateLabelAtCurrentOffset();
+            await PromptCreateLabelAtCurrentOffset();
         }
 
         private void ContextMenu_LabelDisassembling(ContextMenus.LabelListContextMenu sender)
@@ -2546,25 +2551,25 @@ namespace AssEmbly.DebuggerGUI
             StepOut();
         }
 
-        private void SaveAddressItem_Click(object sender, RoutedEventArgs e)
+        private async void SaveAddressItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptSaveSelectedAddress();
+            await PromptSaveSelectedAddress();
         }
 
-        private void ContextMenu_AddressAdded(ContextMenus.IAddressContextMenu sender)
+        private async void ContextMenu_AddressAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the address to save", "Save Address");
+            long? value = await PromptNumberInput("Enter the address to save", "Save Address");
             if (value is null)
             {
                 return;
             }
 
-            SaveAddressPromptName((ulong)value);
+            await SaveAddressPromptName((ulong)value);
 
             UpdateAllInformation();
         }
@@ -2602,43 +2607,43 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void ContextMenu_LabelAddedWithAddress(ContextMenus.IAddressContextMenu sender)
+        private async void ContextMenu_LabelAddedWithAddress(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            CreateLabelPromptName(sender.Address);
+            await CreateLabelPromptName(sender.Address);
 
             UpdateAllInformation();
         }
 
-        private void ContextMenu_AddressSaved(ContextMenus.IAddressContextMenu sender)
+        private async void ContextMenu_AddressSaved(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            SaveAddressPromptName(sender.Address);
+            await SaveAddressPromptName(sender.Address);
 
             UpdateAllInformation();
         }
 
-        private void PatchItem_Click(object sender, RoutedEventArgs e)
+        private async void PatchItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptPatchCurrentInstruction();
+            await PromptPatchCurrentInstruction();
         }
 
-        private void ContextMenu_Edited(ContextMenus.IAddressContextMenu sender)
+        private async void ContextMenu_Edited(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            PromptInstructionPatch(sender.Address, true);
+            await PromptInstructionPatch(sender.Address, true);
 
             UpdateAllInformation();
         }
@@ -2648,7 +2653,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateDisassemblyView();
         }
 
-        private void memoryScroll_Scroll(object sender, System.Windows.Controls.Primitives.ScrollEventArgs e)
+        private void memoryScroll_Scroll(object sender, Avalonia.Controls.Primitives.ScrollEventArgs e)
         {
             UpdateMemoryView();
         }
@@ -2658,14 +2663,14 @@ namespace AssEmbly.DebuggerGUI
             ReloadMemoryView();
         }
 
-        private void MemoryBlock_MouseDown(object sender, MouseButtonEventArgs e)
+        private void MemoryBlock_PointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Left)
+            if (e.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed || sender is null)
             {
                 return;
             }
 
-            SelectedMemoryAddress = (ulong)((FrameworkElement)sender).Tag;
+            SelectedMemoryAddress = (ulong)(((Control)sender).Tag ?? 0);
             UpdateMemoryView();
         }
 
@@ -2688,36 +2693,36 @@ namespace AssEmbly.DebuggerGUI
             UpdateHeapStatsView();
         }
 
-        private void GoToProgramItem_Click(object sender, RoutedEventArgs e)
+        private async void GoToProgramItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptScrollToProgramOffset();
+            await PromptScrollToProgramOffset();
         }
 
-        private void GoToMemoryItem_Click(object sender, RoutedEventArgs e)
+        private async void GoToMemoryItem_Click(object sender, RoutedEventArgs e)
         {
-            PromptScrollAndSelectMemoryOffset();
+            await PromptScrollAndSelectMemoryOffset();
         }
 
-        private void RegisterContextMenu_AddressSaved(ContextMenus.RegisterContextMenu sender)
+        private async void RegisterContextMenu_AddressSaved(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            SaveAddressPromptName(DebuggingProcessor.Registers[(int)sender.RepresentedRegister]);
+            await SaveAddressPromptName(DebuggingProcessor.Registers[(int)sender.RepresentedRegister]);
 
             UpdateAllInformation();
         }
 
-        private void RegisterContextMenu_LabelAdded(ContextMenus.RegisterContextMenu sender)
+        private async void RegisterContextMenu_LabelAdded(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            CreateLabelPromptName(DebuggingProcessor.Registers[(int)sender.RepresentedRegister]);
+            await CreateLabelPromptName(DebuggingProcessor.Registers[(int)sender.RepresentedRegister]);
 
             UpdateAllInformation();
         }
@@ -2757,14 +2762,14 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void RegisterContextMenu_ValueWatchAdded(ContextMenus.RegisterContextMenu sender)
+        private async void RegisterContextMenu_ValueWatchAdded(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the value to break when equal to", "New Watch");
+            long? value = await PromptNumberInput("Enter the value to break when equal to", "New Watch");
             if (value is not null)
             {
                 _ = programState.Breakpoints.Add(new RegisterValueBreakpoint(sender.RepresentedRegister, (ulong)value.Value));
@@ -2773,14 +2778,14 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void RegisterContextMenu_Edited(ContextMenus.RegisterContextMenu sender)
+        private async void RegisterContextMenu_Edited(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new value of the register", "Register Edit");
+            long? value = await PromptNumberInput("Enter the new value of the register", "Register Edit");
             if (value is not null)
             {
                 DebuggingProcessor.Registers[(int)sender.RepresentedRegister] = (ulong)value;
@@ -2789,14 +2794,14 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void RegisterContextMenu_PersistentEdited(ContextMenus.RegisterContextMenu sender)
+        private async void RegisterContextMenu_PersistentEdited(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new persistent value of the register", "Register Persistent Edit");
+            long? value = await PromptNumberInput("Enter the new persistent value of the register", "Register Persistent Edit");
             if (value is not null)
             {
                 DebuggingProcessor.Registers[(int)sender.RepresentedRegister] = (ulong)value;
@@ -2819,7 +2824,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Value8WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Value8WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2828,11 +2833,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("An 8-bit watch cannot be created here. At least 1 byte of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("An 8-bit watch cannot be created here. At least 1 byte of memory is required.", "Watch Creation Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the value to break when equal to", "New Watch");
+            long? value = await PromptNumberInput("Enter the value to break when equal to", "New Watch");
             if (value is not null)
             {
                 _ = programState.Breakpoints.Add(new MemoryValueBreakpoint(sender.Address, PointerReadSize.Byte, (byte)value.Value));
@@ -2841,7 +2846,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Value16WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Value16WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2850,11 +2855,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 2)
             {
-                ShowErrorDialog("A 16-bit watch cannot be created here. At least 2 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 16-bit watch cannot be created here. At least 2 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the value to break when equal to", "New Watch");
+            long? value = await PromptNumberInput("Enter the value to break when equal to", "New Watch");
             if (value is not null)
             {
                 _ = programState.Breakpoints.Add(new MemoryValueBreakpoint(sender.Address, PointerReadSize.Word, (ushort)value.Value));
@@ -2863,7 +2868,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Value32WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Value32WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2872,11 +2877,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 4)
             {
-                ShowErrorDialog("A 32-bit watch cannot be created here. At least 4 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 32-bit watch cannot be created here. At least 4 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the value to break when equal to", "New Watch");
+            long? value = await PromptNumberInput("Enter the value to break when equal to", "New Watch");
             if (value is not null)
             {
                 _ = programState.Breakpoints.Add(new MemoryValueBreakpoint(sender.Address, PointerReadSize.DoubleWord, (uint)value.Value));
@@ -2885,7 +2890,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Value64WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Value64WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2894,11 +2899,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 8)
             {
-                ShowErrorDialog("A 64-bit watch cannot be created here. At least 8 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 64-bit watch cannot be created here. At least 8 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the value to break when equal to", "New Watch");
+            long? value = await PromptNumberInput("Enter the value to break when equal to", "New Watch");
             if (value is not null)
             {
                 _ = programState.Breakpoints.Add(new MemoryValueBreakpoint(sender.Address, PointerReadSize.QuadWord, (ulong)value.Value));
@@ -2907,7 +2912,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Change8WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Change8WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2916,7 +2921,7 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("An 8-bit watch cannot be created here. At least 1 byte of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("An 8-bit watch cannot be created here. At least 1 byte of memory is required.", "Watch Creation Failed");
                 return;
             }
 
@@ -2926,7 +2931,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Change16WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Change16WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2935,7 +2940,7 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 2)
             {
-                ShowErrorDialog("A 16-bit watch cannot be created here. At least 2 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 16-bit watch cannot be created here. At least 2 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
@@ -2945,7 +2950,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Change32WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Change32WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2954,7 +2959,7 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 4)
             {
-                ShowErrorDialog("A 32-bit watch cannot be created here. At least 4 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 32-bit watch cannot be created here. At least 4 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
@@ -2964,7 +2969,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Change64WatchAdded(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Change64WatchAdded(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2973,7 +2978,7 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 8)
             {
-                ShowErrorDialog("A 64-bit watch cannot be created here. At least 8 bytes of memory is required.", "Watch Creation Failed");
+                await ShowErrorDialog("A 64-bit watch cannot be created here. At least 8 bytes of memory is required.", "Watch Creation Failed");
                 return;
             }
 
@@ -2983,7 +2988,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Edited8(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Edited8(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -2992,11 +2997,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("An 8-bit value cannot be edited here. At least 1 byte of memory is required.", "Memory Edit Failed");
+                await ShowErrorDialog("An 8-bit value cannot be edited here. At least 1 byte of memory is required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new 8-bit value", "Memory Edit");
+            long? value = await PromptNumberInput("Enter the new 8-bit value", "Memory Edit");
             if (value is not null)
             {
                 DebuggingProcessor.Memory[sender.Address] = (byte)value;
@@ -3005,7 +3010,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_PersistentEdited8(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_PersistentEdited8(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3014,11 +3019,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("An 8-bit value cannot be edited here. At least 1 byte of memory is required.", "Memory Edit Failed");
+                await ShowErrorDialog("An 8-bit value cannot be edited here. At least 1 byte of memory is required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new persistent 8-bit value", "Memory Persistent Edit");
+            long? value = await PromptNumberInput("Enter the new persistent 8-bit value", "Memory Persistent Edit");
             if (value is not null)
             {
                 DebuggingProcessor.Memory[sender.Address] = (byte)value;
@@ -3028,7 +3033,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Edited16(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Edited16(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3037,11 +3042,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 16-bit value cannot be edited here. At least 2 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 16-bit value cannot be edited here. At least 2 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new 16-bit value", "Memory Edit");
+            long? value = await PromptNumberInput("Enter the new 16-bit value", "Memory Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryWord(sender.Address, (ushort)value);
@@ -3050,7 +3055,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_PersistentEdited16(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_PersistentEdited16(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3059,11 +3064,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 16-bit value cannot be edited here. At least 2 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 16-bit value cannot be edited here. At least 2 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new persistent 16-bit value", "Memory Persistent Edit");
+            long? value = await PromptNumberInput("Enter the new persistent 16-bit value", "Memory Persistent Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryWord(sender.Address, (ushort)value);
@@ -3074,7 +3079,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Edited32(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Edited32(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3083,11 +3088,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 32-bit value cannot be edited here. At least 4 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 32-bit value cannot be edited here. At least 4 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new 32-bit value", "Memory Edit");
+            long? value = await PromptNumberInput("Enter the new 32-bit value", "Memory Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryDWord(sender.Address, (uint)value);
@@ -3096,7 +3101,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_PersistentEdited32(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_PersistentEdited32(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3105,11 +3110,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 32-bit value cannot be edited here. At least 4 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 32-bit value cannot be edited here. At least 4 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new persistent 32-bit value", "Memory Persistent Edit");
+            long? value = await PromptNumberInput("Enter the new persistent 32-bit value", "Memory Persistent Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryDWord(sender.Address, (uint)value);
@@ -3122,7 +3127,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_Edited64(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_Edited64(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3131,11 +3136,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 64-bit value cannot be edited here. At least 8 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 64-bit value cannot be edited here. At least 8 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new 64-bit value", "Memory Edit");
+            long? value = await PromptNumberInput("Enter the new 64-bit value", "Memory Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryQWord(sender.Address, (ulong)value);
@@ -3144,7 +3149,7 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void MemoryContextMenu_PersistentEdited64(ContextMenus.IAddressContextMenu sender)
+        private async void MemoryContextMenu_PersistentEdited64(ContextMenus.IAddressContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
@@ -3153,11 +3158,11 @@ namespace AssEmbly.DebuggerGUI
 
             if (sender.Address > (ulong)DebuggingProcessor.Memory.Length - 1)
             {
-                ShowErrorDialog("A 64-bit value cannot be edited here. At least 8 bytes of memory are required.", "Memory Edit Failed");
+                await ShowErrorDialog("A 64-bit value cannot be edited here. At least 8 bytes of memory are required.", "Memory Edit Failed");
                 return;
             }
 
-            long? value = PromptNumberInput("Enter the new persistent 64-bit value", "Memory Persistent Edit");
+            long? value = await PromptNumberInput("Enter the new persistent 64-bit value", "Memory Persistent Edit");
             if (value is not null)
             {
                 DebuggingProcessor.WriteMemoryQWord(sender.Address, (ulong)value);
@@ -3179,13 +3184,13 @@ namespace AssEmbly.DebuggerGUI
             ReloadStackView();
         }
 
-        private void StackGrid_MouseWheel(object sender, MouseWheelEventArgs e)
+        private void StackGrid_PointerWheelChanged(object sender, PointerWheelEventArgs e)
         {
-            stackScroll.Value -= Math.CopySign(stackScroll.ActualHeight / lineHeight / 4, e.Delta);
+            stackScroll.Value -= Math.CopySign(stackScroll.Bounds.Height / lineHeight / 4, e.Delta.Y);
             UpdateStackView();
         }
 
-        private void stackScroll_Scroll(object sender, System.Windows.Controls.Primitives.ScrollEventArgs e)
+        private void stackScroll_Scroll(object sender, Avalonia.Controls.Primitives.ScrollEventArgs e)
         {
             UpdateStackView();
         }
@@ -3207,37 +3212,37 @@ namespace AssEmbly.DebuggerGUI
             UpdateAllInformation();
         }
 
-        private void ContextMenu_AddressCopied(ContextMenus.IAddressContextMenu sender)
+        private async void ContextMenu_AddressCopied(ContextMenus.IAddressContextMenu sender)
         {
-            Clipboard.SetText(sender.Address.ToString("X16"));
+            await (Clipboard?.SetTextAsync(sender.Address.ToString("X16")) ?? Task.CompletedTask);
         }
 
-        private void RegisterContextMenu_ValueCopied(ContextMenus.RegisterContextMenu sender)
-        {
-            if (DebuggingProcessor is null)
-            {
-                return;
-            }
-
-            Clipboard.SetText(DebuggingProcessor.Registers[(int)sender.RepresentedRegister].ToString("X16"));
-        }
-
-        private void MemoryContextMenu_ValueCopied(ContextMenus.IAddressContextMenu sender)
+        private async void RegisterContextMenu_ValueCopied(ContextMenus.RegisterContextMenu sender)
         {
             if (DebuggingProcessor is null)
             {
                 return;
             }
 
-            Clipboard.SetText(DebuggingProcessor.Memory[sender.Address].ToString("X2"));
+            await (Clipboard?.SetTextAsync(DebuggingProcessor.Registers[(int)sender.RepresentedRegister].ToString("X16")) ?? Task.CompletedTask);
         }
 
-        private void ResetItem_Click(object sender, RoutedEventArgs e)
+        private async void MemoryContextMenu_ValueCopied(ContextMenus.IAddressContextMenu sender)
         {
-            DeleteProgramSaveState();
+            if (DebuggingProcessor is null)
+            {
+                return;
+            }
+
+            await (Clipboard?.SetTextAsync(DebuggingProcessor.Memory[sender.Address].ToString("X2")) ?? Task.CompletedTask);
         }
 
-        private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+        private async void ResetItem_Click(object sender, RoutedEventArgs e)
+        {
+            await DeleteProgramSaveState();
+        }
+
+        private async void Window_KeyDown(object sender, KeyEventArgs e)
         {
             if (consoleInputBox.IsFocused)
             {
@@ -3248,66 +3253,65 @@ namespace AssEmbly.DebuggerGUI
             bool consumed = true;
             switch (e.Key)
             {
-                case Key.O when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
-                    PromptOpenExecutableFile();
+                case Key.O when e.KeyModifiers == KeyModifiers.Control:
+                    await PromptOpenExecutableFile();
                     break;
-                case Key.O when e.KeyboardDevice.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift):
-                    PromptOpenRawExecutableFile();
+                case Key.O when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+                    await PromptOpenRawExecutableFile();
                     break;
-                case Key.O when e.KeyboardDevice.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt):
-                    PromptOpenADIFile();
+                case Key.O when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt):
+                    await PromptOpenADIFile();
                     break;
-                case Key.Q when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
+                case Key.Q when e.KeyModifiers == KeyModifiers.Control:
                     UnloadExecutable();
                     break;
-                case Key.R when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
-                    ReloadLastExecutable();
+                case Key.R when e.KeyModifiers == KeyModifiers.Control:
+                    await ReloadLastExecutable();
                     break;
-                case Key.F5 when e.KeyboardDevice.Modifiers == ModifierKeys.None:
+                case Key.F5 when e.KeyModifiers == KeyModifiers.None:
                     ResumeExecution();
                     break;
-                case Key.C when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
+                case Key.C when e.KeyModifiers == KeyModifiers.Control:
                     BreakExecution();
                     break;
-                case Key.F11 when e.KeyboardDevice.Modifiers == ModifierKeys.None:
+                case Key.F11 when e.KeyModifiers == KeyModifiers.None:
                     StepIn();
                     break;
-                // Override default menu select behaviour of F10 key
-                case Key.System when e.SystemKey == Key.F10 && e.KeyboardDevice.Modifiers == ModifierKeys.None:
+                case Key.F10 when e.KeyModifiers == KeyModifiers.None:
                     StepOver();
                     break;
-                case Key.F9 when e.KeyboardDevice.Modifiers == ModifierKeys.None:
+                case Key.F9 when e.KeyModifiers == KeyModifiers.None:
                     StepOut();
                     break;
-                case Key.G when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
-                    PromptScrollToProgramOffset();
+                case Key.G when e.KeyModifiers == KeyModifiers.Control:
+                    await PromptScrollToProgramOffset();
                     break;
-                case Key.G when e.KeyboardDevice.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt):
-                    PromptScrollAndSelectMemoryOffset();
+                case Key.G when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt):
+                    await PromptScrollAndSelectMemoryOffset();
                     break;
-                case Key.B when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
+                case Key.B when e.KeyModifiers == KeyModifiers.Control:
                     CreateBreakpointAtCurrentOffset();
                     break;
-                case Key.L when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
-                    PromptCreateLabelAtCurrentOffset();
+                case Key.L when e.KeyModifiers == KeyModifiers.Control:
+                    await PromptCreateLabelAtCurrentOffset();
                     break;
-                case Key.Space when e.KeyboardDevice.Modifiers == ModifierKeys.None:
-                    PromptPatchCurrentInstruction();
+                case Key.Space when e.KeyModifiers == KeyModifiers.None:
+                    await PromptPatchCurrentInstruction();
                     break;
-                case Key.S when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
-                    PromptSaveSelectedAddress();
+                case Key.S when e.KeyModifiers == KeyModifiers.Control:
+                    await PromptSaveSelectedAddress();
                     break;
-                case Key.D when e.KeyboardDevice.Modifiers == ModifierKeys.Control:
+                case Key.D when e.KeyModifiers == KeyModifiers.Control:
                     DisassembleFromCurrentOffset();
                     break;
-                case Key.D when e.KeyboardDevice.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift):
+                case Key.D when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                     ReloadDisassembly();
                     break;
-                case Key.F1 when e.KeyboardDevice.Modifiers == ModifierKeys.None:
-                    OpenAboutWindowDialog();
+                case Key.F1 when e.KeyModifiers == KeyModifiers.None:
+                    await OpenAboutWindowDialog();
                     break;
-                case Key.R when e.KeyboardDevice.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift):
-                    DeleteProgramSaveState();
+                case Key.R when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift):
+                    await DeleteProgramSaveState();
                     break;
                 default:
                     consumed = false;

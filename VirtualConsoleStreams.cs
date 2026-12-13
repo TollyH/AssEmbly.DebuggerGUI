@@ -1,8 +1,7 @@
-﻿using System.IO;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Controls;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace AssEmbly.DebuggerGUI
 {
@@ -121,7 +120,7 @@ namespace AssEmbly.DebuggerGUI
 
         private int _ReadByte()
         {
-            if (consoleText.Text.Length == 0)
+            if (consoleText.Text is not { Length: > 0 })
             {
                 EmptyReadAttempt = true;
                 return -1;

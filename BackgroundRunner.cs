@@ -1,13 +1,12 @@
-﻿using System.IO;
-using System.Windows.Threading;
+﻿using Avalonia.Threading;
 
 namespace AssEmbly.DebuggerGUI
 {
     public class BackgroundRunner(Processor processor, Dispatcher callbackDispatcher, Stream stdout, Stream stdin)
     {
-        public delegate void ExecutionBreakCallback(BackgroundRunner sender, bool halt);
-        public delegate void InstructionExecutionCallback(BackgroundRunner sender);
-        public delegate void ExceptionCallback(BackgroundRunner sender, Exception exception);
+        public delegate Task ExecutionBreakCallback(BackgroundRunner sender, bool halt);
+        public delegate Task InstructionExecutionCallback(BackgroundRunner sender);
+        public delegate Task ExceptionCallback(BackgroundRunner sender, Exception exception);
 
         public Processor DebuggingProcessor { get; } = processor;
         public Dispatcher CallbackDispatcher { get; } = callbackDispatcher;
@@ -38,7 +37,7 @@ namespace AssEmbly.DebuggerGUI
                     while (!halt && !cancellationToken.IsCancellationRequested)
                     {
                         halt = DebuggingProcessor.Execute(false, stdout, stdin, false);
-                        CallbackDispatcher.Invoke(() => executionCallback(this));
+                        CallbackDispatcher.Invoke(async () => await executionCallback(this));
                         // This check shouldn't run for the first instruction
                         // so that we don't break on a breakpoint we just continued from
                         if (breakpoints.Any(b => b.ShouldBreak(DebuggingProcessor)))
@@ -46,11 +45,11 @@ namespace AssEmbly.DebuggerGUI
                             break;
                         }
                     }
-                    CallbackDispatcher.Invoke(() => breakCallback(this, halt));
+                    CallbackDispatcher.Invoke(async () => await breakCallback(this, halt));
                 }
                 catch (Exception exc)
                 {
-                    CallbackDispatcher.Invoke(() => exceptionCallback(this, exc));
+                    CallbackDispatcher.Invoke(async () => await exceptionCallback(this, exc));
                 }
                 executionThread = null;
             });
@@ -79,7 +78,7 @@ namespace AssEmbly.DebuggerGUI
                     while (!halt && !cancellationToken.IsCancellationRequested)
                     {
                         halt = DebuggingProcessor.Execute(false, stdout, stdin, false);
-                        CallbackDispatcher.Invoke(() => executionCallback(this));
+                        CallbackDispatcher.Invoke(async () => await executionCallback(this));
                         // This check shouldn't run for the first instruction
                         // so that we don't break on the instruction we just continued from
                         if (DebuggingProcessor.Registers[(int)Register.rsb] >= startStackBase)
@@ -87,11 +86,11 @@ namespace AssEmbly.DebuggerGUI
                             break;
                         }
                     }
-                    CallbackDispatcher.Invoke(() => breakCallback(this, halt));
+                    CallbackDispatcher.Invoke(async () => await breakCallback(this, halt));
                 }
                 catch (Exception exc)
                 {
-                    CallbackDispatcher.Invoke(() => exceptionCallback(this, exc));
+                    CallbackDispatcher.Invoke(async () => await exceptionCallback(this, exc));
                 }
                 executionThread = null;
             });
@@ -120,7 +119,7 @@ namespace AssEmbly.DebuggerGUI
                     while (!halt && !cancellationToken.IsCancellationRequested)
                     {
                         halt = DebuggingProcessor.Execute(false, stdout, stdin, false);
-                        CallbackDispatcher.Invoke(() => executionCallback(this));
+                        CallbackDispatcher.Invoke(async () => await executionCallback(this));
                         // This check shouldn't run for the first instruction
                         // so that we don't break on the instruction we just continued from
                         if (DebuggingProcessor.Registers[(int)Register.rsb] >= startStackBase
@@ -130,11 +129,11 @@ namespace AssEmbly.DebuggerGUI
                             break;
                         }
                     }
-                    CallbackDispatcher.Invoke(() => breakCallback(this, halt));
+                    CallbackDispatcher.Invoke(async () => await breakCallback(this, halt));
                 }
                 catch (Exception exc)
                 {
-                    CallbackDispatcher.Invoke(() => exceptionCallback(this, exc));
+                    CallbackDispatcher.Invoke(async () => await exceptionCallback(this, exc));
                 }
                 executionThread = null;
             });
@@ -160,12 +159,12 @@ namespace AssEmbly.DebuggerGUI
                 try
                 {
                     bool halt = DebuggingProcessor.Execute(false, stdout, stdin, false);
-                    CallbackDispatcher.Invoke(() => executionCallback(this));
-                    CallbackDispatcher.Invoke(() => breakCallback(this, halt));
+                    CallbackDispatcher.Invoke(async () => await executionCallback(this));
+                    CallbackDispatcher.Invoke(async () => await breakCallback(this, halt));
                 }
                 catch (Exception exc)
                 {
-                    CallbackDispatcher.Invoke(() => exceptionCallback(this, exc));
+                    CallbackDispatcher.Invoke(async () => await exceptionCallback(this, exc));
                 }
                 executionThread = null;
             });

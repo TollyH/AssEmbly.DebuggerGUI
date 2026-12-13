@@ -1,50 +1,50 @@
 ﻿using System.Text.RegularExpressions;
-using System.Windows.Documents;
-using System.Windows.Media;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 
 namespace AssEmbly.DebuggerGUI
 {
     public partial class SyntaxHighlighting
     {
         // Colors - Based on VSCode "Dark Modern" theme
-        public SolidColorBrush DefaultColor { get; set; } = new(new Color() { R = 0xD4, G = 0xD4, B = 0xD4, A = 0xFF });
+        public SolidColorBrush DefaultColor { get; set; } = new(new Color(0xFF, 0xD4, 0xD4, 0xD4));
 
         // Keywords
-        public SolidColorBrush MnemonicColor { get; set; } = new(new Color() { R = 0xC5, G = 0x86, B = 0xC0, A = 0xFF });
-        public SolidColorBrush DirectiveColor { get; set; } = new(new Color() { R = 0x56, G = 0x9C, B = 0xD6, A = 0xFF });
+        public SolidColorBrush MnemonicColor { get; set; } = new(new Color(0xFF, 0xC5, 0x86, 0xC0));
+        public SolidColorBrush DirectiveColor { get; set; } = new(new Color(0xFF, 0x56, 0x9C, 0xD6));
 
         // Literals
-        public SolidColorBrush NumericLiteralColor { get; set; } = new(new Color() { R = 0xB5, G = 0xCE, B = 0xA8, A = 0xFF });
+        public SolidColorBrush NumericLiteralColor { get; set; } = new(new Color(0xFF, 0xB5, 0xCE, 0xA8));
 
         // Labels/addresses
-        public SolidColorBrush LabelDefinitionColor { get; set; } = new(new Color() { R = 0x56, G = 0x9C, B = 0xD6, A = 0xFF });
-        public SolidColorBrush LabelReferenceColor { get; set; } = new(new Color() { R = 0x9C, G = 0xDC, B = 0xFE, A = 0xFF });
-        public SolidColorBrush LabelLiteralColor { get; set; } = new(new Color() { R = 0x4E, G = 0xC9, B = 0xB0, A = 0xFF });
+        public SolidColorBrush LabelDefinitionColor { get; set; } = new(new Color(0xFF, 0x56, 0x9C, 0xD6));
+        public SolidColorBrush LabelReferenceColor { get; set; } = new(new Color(0xFF, 0x9C, 0xDC, 0xFE));
+        public SolidColorBrush LabelLiteralColor { get; set; } = new(new Color(0xFF, 0x4E, 0xC9, 0xB0));
 
         // Variables
-        public SolidColorBrush AssemblerVariableColor { get; set; } = new(new Color() { R = 0x9C, G = 0xDC, B = 0xFE, A = 0xFF });
-        public SolidColorBrush AssemblerConstantColor { get; set; } = new(new Color() { R = 0x56, G = 0x9C, B = 0xD6, A = 0xFF });
-        public SolidColorBrush PreDefinedMacroColor { get; set; } = new(new Color() { R = 0x56, G = 0x9C, B = 0xD6, A = 0xFF });
+        public SolidColorBrush AssemblerVariableColor { get; set; } = new(new Color(0xFF, 0x9C, 0xDC, 0xFE));
+        public SolidColorBrush AssemblerConstantColor { get; set; } = new(new Color(0xFF, 0x56, 0x9C, 0xD6));
+        public SolidColorBrush PreDefinedMacroColor { get; set; } = new(new Color(0xFF, 0x56, 0x9C, 0xD6));
 
         // Registers
-        public SolidColorBrush PointerColor { get; set; } = new(new Color() { R = 0x4E, G = 0xC9, B = 0xB0, A = 0xFF });
-        public SolidColorBrush RegisterColor { get; set; } = new(new Color() { R = 0xDC, G = 0xDC, B = 0xAA, A = 0xFF });
+        public SolidColorBrush PointerColor { get; set; } = new(new Color(0xFF, 0x4E, 0xC9, 0xB0));
+        public SolidColorBrush RegisterColor { get; set; } = new(new Color(0xFF, 0xDC, 0xDC, 0xAA));
 
         // Parameters
-        public SolidColorBrush MacroParameterColor { get; set; } = new(new Color() { R = 0x9C, G = 0xDC, B = 0xFE, A = 0xFF });
+        public SolidColorBrush MacroParameterColor { get; set; } = new(new Color(0xFF, 0x9C, 0xDC, 0xFE));
 
         // Special
-        public SolidColorBrush SpecialOperandColor { get; set; } = new(new Color() { R = 0xDC, G = 0xDC, B = 0xAA, A = 0xFF });
-        public SolidColorBrush AnalyzerStateColor { get; set; } = new(new Color() { R = 0xB5, G = 0xCE, B = 0xA8, A = 0xFF });
+        public SolidColorBrush SpecialOperandColor { get; set; } = new(new Color(0xFF, 0xDC, 0xDC, 0xAA));
+        public SolidColorBrush AnalyzerStateColor { get; set; } = new(new Color(0xFF, 0xB5, 0xCE, 0xA8));
 
         // Strings
-        public SolidColorBrush QuotedLiteralColor { get; set; } = new(new Color() { R = 0xCE, G = 0x91, B = 0x78, A = 0xFF });
+        public SolidColorBrush QuotedLiteralColor { get; set; } = new(new Color(0xFF, 0xCE, 0x91, 0x78));
 
         // Escape sequences
-        public SolidColorBrush EscapeSequenceColor { get; set; } = new(new Color() { R = 0xD7, G = 0xBA, B = 0x7D, A = 0xFF });
+        public SolidColorBrush EscapeSequenceColor { get; set; } = new(new Color(0xFF, 0xD7, 0xBA, 0x7D));
 
         // Comments
-        public SolidColorBrush CommentColor { get; set; } = new(new Color() { R = 0x6A, G = 0x99, B = 0x55, A = 0xFF });
+        public SolidColorBrush CommentColor { get; set; } = new(new Color(0xFF, 0x6A, 0x99, 0x55));
 
         public Inline[] HighlightLine(string line)
         {
