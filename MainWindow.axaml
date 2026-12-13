@@ -88,7 +88,7 @@
                 <ColumnDefinition Width="3*"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
-            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#BF000000"/>
+            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#BF000000"/>
             <TabControl x:Name="mainTabControl" Grid.Column="0" Background="{x:Null}" BorderBrush="{x:Null}" SelectionChanged="MainTabControl_SelectionChanged">
                 <TabItem>
                     <TabItem.Header>
@@ -108,15 +108,15 @@
                             <ColumnDefinition Width="20"/>
                         </Grid.ColumnDefinitions>
                         <Canvas x:Name="programJumpArrowCanvas" Grid.Column="0" ClipToBounds="True" SizeChanged="programJumpArrowCanvas_SizeChanged"/>
-                        <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#44000000"/>
+                        <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#44000000"/>
                         <StackPanel x:Name="programBreakpointsPanel" Grid.Column="1" Background="#26FFFFFF"/>
                         <Border Grid.Column="2" BorderBrush="#7F000000" BorderThickness="1,0">
                             <StackPanel x:Name="programLinesPanel" Background="#26FFFFFF"/>
                         </Border>
                         <StackPanel x:Name="programLabelsPanel" Grid.Column="3"/>
-                        <GridSplitter Grid.Column="3" ResizeDirection="Columns" Width="2" Background="#44000000"/>
+                        <GridSplitter Grid.Column="3" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#44000000"/>
                         <StackPanel x:Name="programBytesPanel" Grid.Column="4"/>
-                        <GridSplitter Grid.Column="4" ResizeDirection="Columns" Width="2" Background="#44000000"/>
+                        <GridSplitter Grid.Column="4" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#44000000"/>
                         <StackPanel x:Name="programCodePanel" Grid.Column="5"/>
                         <ScrollBar x:Name="programScroll" Grid.Column="6" SmallChange="1" Scroll="programScroll_Scroll"/>
                     </Grid>
@@ -141,7 +141,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Source Line" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="breakpointListAddresses" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="breakpointListSourceLines" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -168,9 +168,9 @@
                             <StackPanel Grid.Column="1" x:Name="regionListEndAddresses" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="2" x:Name="regionListLengths" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="3" x:Name="regionListTypes" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
-                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
-                            <GridSplitter Grid.Column="2" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="2" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -194,7 +194,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Address" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="labelsListNames" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="labelsListAddresses" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -441,8 +441,8 @@
                             <StackPanel Grid.Column="0" x:Name="registerWatchListRegisters" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="registerWatchListTypes" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="2" x:Name="registerWatchListValues" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
-                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -463,7 +463,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Value" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="registerEditListRegisters" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="registerEditListValues" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -474,7 +474,7 @@
                 <ColumnDefinition Width="1*"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
-            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#BF000000" ShowsPreview="True"/>
+            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#BF000000" ShowsPreview="True"/>
             <TabControl x:Name="memoryTabControl" Grid.Column="0" Background="{x:Null}" BorderBrush="{x:Null}" SelectionChanged="MemoryTabControl_SelectionChanged">
                 <TabItem>
                     <TabItem.Header>
@@ -611,9 +611,9 @@
                             <StackPanel Grid.Column="1" x:Name="memoryWatchListSizes" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="2" x:Name="memoryWatchListTypes" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="3" x:Name="memoryWatchListValues" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
-                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
-                            <GridSplitter Grid.Column="2" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="1" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="2" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -637,7 +637,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Description" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="savedAddressListAddresses" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="savedAddressListDescriptions" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -658,7 +658,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Value" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="memoryEditListAddresses" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="memoryEditListValues" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
@@ -721,7 +721,7 @@
                             <TextBlock Grid.Column="1" Background="#3F000000" Foreground="White" Text="Closest Prior Label" Padding="10,5" VerticalAlignment="Top"/>
                             <StackPanel Grid.Column="0" x:Name="callStackAddresses" Margin="0,30,0,0"/>
                             <StackPanel Grid.Column="1" x:Name="callStackLabels" Margin="0,30,0,0"/>
-                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" Width="2" Background="#AA000000"/>
+                            <GridSplitter Grid.Column="0" ResizeDirection="Columns" HorizontalAlignment="Right" Width="2" Background="#AA000000"/>
                         </Grid>
                     </ScrollViewer>
                 </TabItem>
