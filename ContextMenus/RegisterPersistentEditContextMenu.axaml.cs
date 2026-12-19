@@ -1,12 +1,11 @@
-﻿using Avalonia.Controls;
-using Avalonia.Interactivity;
+﻿using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
     /// <summary>
     /// Interaction logic for RegisterPersistentEditContextMenu.xaml
     /// </summary>
-    public partial class RegisterPersistentEditContextMenu : ContextMenu
+    public partial class RegisterPersistentEditContextMenu : CustomContextMenu
     {
         public Register RepresentedRegister { get; }
 

@@ -1,8 +1,9 @@
-﻿<ContextMenu x:Class="AssEmbly.DebuggerGUI.ContextMenus.MemoryContextMenu"
+﻿<local:CustomContextMenu x:Class="AssEmbly.DebuggerGUI.ContextMenus.MemoryContextMenu"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="using:AssEmbly.DebuggerGUI.ContextMenus"
              mc:Ignorable="d"
              FontFamily="Segoe UI" Foreground="White">
     <MenuItem Header="Copy Address" Click="CopyAddressItem_Click">
@@ -118,4 +119,4 @@
             <Image Source="avares://AssEmbly.DebuggerGUI/Icons/processor-arrow.png"/>
         </MenuItem.Icon>
     </MenuItem>
-</ContextMenu>
+</local:CustomContextMenu>

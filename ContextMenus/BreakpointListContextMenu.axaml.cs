@@ -1,12 +1,11 @@
-﻿using Avalonia.Controls;
-using Avalonia.Interactivity;
+﻿using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
     /// <summary>
     /// Interaction logic for BreakpointListContextMenu.xaml
     /// </summary>
-    public partial class BreakpointListContextMenu : ContextMenu, IAddressContextMenu
+    public partial class BreakpointListContextMenu : CustomContextMenu, IAddressContextMenu
     {
         public RegisterValueBreakpoint? Breakpoint { get; }
 

@@ -1,5 +1,4 @@
 ﻿using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
@@ -7,7 +6,7 @@ namespace AssEmbly.DebuggerGUI.ContextMenus
     /// <summary>
     /// Interaction logic for RegisterContextMenu.xaml
     /// </summary>
-    public partial class RegisterContextMenu : ContextMenu
+    public partial class RegisterContextMenu : CustomContextMenu
     {
         public static readonly StyledProperty<Register> RepresentedRegisterProperty =
             AvaloniaProperty.Register<RegisterContextMenu, Register>(nameof(RepresentedRegister));

@@ -1,12 +1,11 @@
-﻿using Avalonia.Controls;
-using Avalonia.Interactivity;
+﻿using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
     /// <summary>
     /// Interaction logic for ProgramContextMenu.xaml
     /// </summary>
-    public partial class ProgramContextMenu : ContextMenu, IAddressContextMenu
+    public partial class ProgramContextMenu : CustomContextMenu, IAddressContextMenu
     {
         public ulong Address { get; set; }
 

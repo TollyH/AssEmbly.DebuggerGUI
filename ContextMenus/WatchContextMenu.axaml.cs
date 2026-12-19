@@ -1,12 +1,11 @@
-﻿using Avalonia.Controls;
-using Avalonia.Interactivity;
+﻿using Avalonia.Interactivity;
 
 namespace AssEmbly.DebuggerGUI.ContextMenus
 {
     /// <summary>
     /// Interaction logic for WatchContextMenu.xaml
     /// </summary>
-    public partial class WatchContextMenu : ContextMenu
+    public partial class WatchContextMenu : CustomContextMenu
     {
         public IBreakpoint? Watch { get; }
 

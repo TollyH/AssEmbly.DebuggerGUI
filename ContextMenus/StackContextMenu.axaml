@@ -1,8 +1,9 @@
-﻿<ContextMenu x:Class="AssEmbly.DebuggerGUI.ContextMenus.StackContextMenu"
+﻿<local:CustomContextMenu x:Class="AssEmbly.DebuggerGUI.ContextMenus.StackContextMenu"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="using:AssEmbly.DebuggerGUI.ContextMenus"
              mc:Ignorable="d"
              FontFamily="Segoe UI" Foreground="White">
     <MenuItem Header="Add New Label" Click="LabelItem_Click">
@@ -26,4 +27,4 @@
             <Image Source="avares://AssEmbly.DebuggerGUI/Icons/memory-arrow.png"/>
         </MenuItem.Icon>
     </MenuItem>
-</ContextMenu>
+</local:CustomContextMenu>
