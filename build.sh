@@ -1,7 +1,7 @@
 # Stop executing script if a command fails
 set -euo pipefail
 
-publishFolder="Publish"
+publishFolder="Publish/Linux"
 
 echo
 echo "Deleting existing publish folder."
@@ -16,6 +16,6 @@ zipName="AssEmbly.DebuggerGUI.zip"
 echo "Compressing into $zipName..."
 
 zipPath="$publishFolder/$zipName"
-zip -rx '*.pdb' "$zipPath" "$publishFolder" LICENSE
+zip -j "$zipPath" "$publishFolder"/* LICENSE -x '*.pdb'
 
 echo "Done."

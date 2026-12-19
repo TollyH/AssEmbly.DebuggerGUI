@@ -1,7 +1,7 @@
 # Stop executing script if a cmdlet fails
 $ErrorActionPreference = "Stop"
 
-$publishFolder = "Publish"
+$publishFolder = "Publish\Windows"
 
 Write-Output "`nDeleting existing Publish folder..."
 if (Test-Path $publishFolder) {
