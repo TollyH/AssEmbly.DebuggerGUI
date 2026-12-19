@@ -650,6 +650,11 @@ namespace AssEmbly.DebuggerGUI
 
             int startAddressIndex = (int)programScroll.Value;
 
+            if (startAddressIndex >= disassembledAddresses.Count)
+            {
+                return;
+            }
+
             ulong minDisplayedAddress = (ulong)disassembledAddresses[startAddressIndex].Start;
             ulong maxDisplayedAddress = (ulong)disassembledAddresses[
                 Math.Min(startAddressIndex + programCodePanel.Children.Count - 1, disassembledAddresses.Count - 1)].LastIndex;
