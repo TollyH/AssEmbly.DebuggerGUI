@@ -9,7 +9,7 @@ if (Test-Path $publishFolder) {
 }
 
 Write-Output "`nStarting build..."
-dotnet publish AssEmbly.DebuggerGUI.csproj -p:PublishProfile="Properties/PublishProfiles/FolderProfile.pubxml" -p:TreatWarningsAsErrors=true -warnaserror
+dotnet publish AssEmbly.DebuggerGUI.csproj -p:PublishProfile="Properties/PublishProfiles/FolderProfileWindows.pubxml" -p:TreatWarningsAsErrors=true -warnaserror
 
 if ($LastExitCode -ne 0) {
     exit $LastExitCode
