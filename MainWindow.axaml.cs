@@ -650,7 +650,7 @@ namespace AssEmbly.DebuggerGUI
 
             int startAddressIndex = (int)programScroll.Value;
 
-            if (startAddressIndex >= disassembledAddresses.Count)
+            if (startAddressIndex >= disassembledAddresses.Count || programCodePanel.Children.Count == 0)
             {
                 return;
             }
@@ -1603,18 +1603,27 @@ namespace AssEmbly.DebuggerGUI
 
         public void ReloadMemoryView()
         {
-            memoryAddressPanel.Children.Clear();
-            foreach (StackPanel panel in memoryBytePanels)
+            int currentLineCount = memoryAddressPanel.Children.Count;
+            int lineCount = (int)(memoryDataRow.ActualHeight / lineHeight);
+
+            if (lineCount == 0)
             {
-                panel.Children.Clear();
+                memoryAddressPanel.Children.Clear();
+                foreach (StackPanel panel in memoryBytePanels.Concat(memoryAsciiPanels))
+                {
+                    panel.Children.Clear();
+                }
             }
-            foreach (StackPanel panel in memoryAsciiPanels)
+            else if (currentLineCount > lineCount)
             {
-                panel.Children.Clear();
+                memoryAddressPanel.Children.RemoveRange(lineCount - 1, currentLineCount - lineCount);
+                foreach (StackPanel panel in memoryBytePanels.Concat(memoryAsciiPanels))
+                {
+                    panel.Children.RemoveRange(lineCount - 1, currentLineCount - lineCount);
+                }
             }
 
-            int lineCount = (int)(memoryDataRow.ActualHeight / lineHeight);
-            for (int i = 0; i < lineCount; i++)
+            for (int i = currentLineCount; i < lineCount; i++)
             {
                 memoryAddressPanel.Children.Add(new TextBlock()
                 {
