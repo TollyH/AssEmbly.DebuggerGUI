@@ -246,7 +246,7 @@
                     </TabItem.Header>
                     <StackPanel Margin="5">
                         <StackPanel Orientation="Horizontal" Margin="5">
-                            <TextBox x:Name="memorySizeInput" Text="8192" Padding="2,0" MaxLength="9" MinWidth="48"/>
+                            <TextBox x:Name="memorySizeInput" Text="8192" MaxLength="9" MinWidth="64" Padding="5" VerticalContentAlignment="Center"/>
                             <TextBlock Foreground="White" Margin="10,0,0,0" Text="Memory size" VerticalAlignment="Center"/>
                         </StackPanel>
                         <CheckBox x:Name="mapStack" Margin="5" Content="Mapped stack" Foreground="White" IsChecked="True"/>
