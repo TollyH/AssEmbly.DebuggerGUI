@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:menu="using:AssEmbly.DebuggerGUI.ContextMenus"
         mc:Ignorable="d"
-        Title="AssEmbly Debugger" Height="700" Width="1200" Background="#FF424242" Icon="avares://AssEmbly.DebuggerGUI/Icons/bug.png" Closed="Window_Closed" UseLayoutRounding="True">
+        Title="AssEmbly Debugger" Background="#FF424242" Icon="avares://AssEmbly.DebuggerGUI/Icons/bug.png" Closed="Window_Closed" UseLayoutRounding="True" WindowState="Maximized">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
