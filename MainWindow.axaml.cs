@@ -268,6 +268,24 @@ namespace AssEmbly.DebuggerGUI
             }
         }
 
+        private void ProcessConsecutiveZeroDisassembly(int start, ref int consecutiveZeroes)
+        {
+            if (consecutiveZeroes == 0)
+            {
+                return;
+            }
+
+            disassembledLines[(ulong)(start - consecutiveZeroes)] = ("HLT", new List<ulong>());
+            disassembledAddresses.Add(new Range(start - consecutiveZeroes, start - consecutiveZeroes + 1));
+            if (consecutiveZeroes > 1)
+            {
+                disassembledLines[(ulong)(start - consecutiveZeroes + 1)] =
+                    ($"%PAD {consecutiveZeroes - 1}", new List<ulong>());
+                disassembledAddresses.Add(new Range(start - consecutiveZeroes + 1, start));
+            }
+            consecutiveZeroes = 0;
+        }
+
         private void ReloadDisassemblyAfterPosition(int start)
         {
             if (DebuggingProcessor is null)
@@ -276,8 +294,19 @@ namespace AssEmbly.DebuggerGUI
             }
 
             ReadOnlySpan<byte> memory = DebuggingProcessor.Memory;
+            int consecutiveZeroes = 0;
             while (start < DebuggingProcessor.Memory.Length)
             {
+                // Consecutive zeroes are collapsed into a single %PAD directive as an optimisation, though one
+                // HLT instruction will always be inserted first.
+                if (memory[start] == 0)
+                {
+                    consecutiveZeroes++;
+                    start++;
+                    continue;
+                }
+                ProcessConsecutiveZeroDisassembly(start, ref consecutiveZeroes);
+
                 (string line, ulong additionalOffset, List<ulong> references, _) =
                     Disassembler.DisassembleInstruction(memory[start..], disassemblerOptions, false);
 
@@ -286,6 +315,8 @@ namespace AssEmbly.DebuggerGUI
 
                 start += (int)additionalOffset;
             }
+
+            ProcessConsecutiveZeroDisassembly(start, ref consecutiveZeroes);
 
             programScroll.Maximum = disassembledLines.Count;
         }
@@ -590,9 +621,19 @@ namespace AssEmbly.DebuggerGUI
                     TextBlock bytesBlock = (TextBlock)programBytesPanel.Children[i];
                     bytesBlock.IsVisible = true;
                     bytesBlock.Text = "";
-                    foreach (byte programByte in DebuggingProcessor!.Memory.AsSpan((int)addressRange.Start, (int)addressRange.Length))
+                    if (addressRange.Length < 30)
                     {
-                        bytesBlock.Text += $"{programByte:X2} ";
+                        foreach (byte programByte in
+                            DebuggingProcessor!.Memory.AsSpan((int)addressRange.Start, (int)addressRange.Length))
+                        {
+                            bytesBlock.Text += $"{programByte:X2} ";
+                        }
+                    }
+                    else
+                    {
+                        // This should only ever be consecutive zeroes collapsed into a %PAD - max instruction size in
+                        // AssEmbly is currently 23 bytes.
+                        bytesBlock.Text = "...";
                     }
                     ((ContextMenus.ProgramContextMenu)bytesBlock.ContextMenu!).Address = (ulong)addressRange.Start;
 
